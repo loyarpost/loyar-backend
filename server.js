@@ -89,6 +89,7 @@ function staffMoney(d, staffId) {
 }
 
 function send(res, status, obj) {
+  if (res.headersSent || res.writableEnded) return;
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
@@ -120,18 +121,27 @@ function auth(req, roles = []) {
 
 function body(req) {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (fn, val) => {
+      if (settled) return;
+      settled = true;
+      fn(val);
+    };
     let s = '';
     req.on('data', c => {
+      if (settled) return;
       s += c;
-      if (s.length > 2e6) reject(Error('Body too large'));
+      if (s.length > 2e6) done(reject, new Error('Body too large'));
     });
     req.on('end', () => {
+      if (settled) return;
       try {
-        resolve(s ? JSON.parse(s) : {});
+        done(resolve, s ? JSON.parse(s) : {});
       } catch {
-        reject(Error('Invalid JSON'));
+        done(reject, new Error('Invalid JSON'));
       }
     });
+    req.on('error', err => done(reject, err));
   });
 }
 
@@ -141,14 +151,19 @@ const server = http.createServer(async (req, res) => {
   const p = u.pathname;
   try {
     if (req.method === 'GET' && p === '/') {
+      if (res.headersSent) return;
       res.writeHead(302, { Location: '/admin.html' });
       return res.end();
     }
     if (req.method === 'GET' && p === '/admin.html') {
+      if (!fs.existsSync(ADMIN_HTML)) return send(res, 404, { error: 'admin.html not found' });
+      if (res.headersSent) return;
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(fs.readFileSync(ADMIN_HTML));
     }
     if (req.method === 'GET' && p === '/staff.html') {
+      if (!fs.existsSync(STAFF_HTML)) return send(res, 404, { error: 'staff.html not found' });
+      if (res.headersSent) return;
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(fs.readFileSync(STAFF_HTML));
     }
@@ -506,7 +521,7 @@ const server = http.createServer(async (req, res) => {
           o.history.push({ status: 'Pickup ငြင်းပယ်ခဲ့သည်', at: now, by: who.name });
         } else {
           o.pickupAcceptedAt = now;
-          o.status = ST.PICKING_UP; // "သွားယူနေပါပြီ"
+          o.status = ST.PICKING_UP;
           o.updatedAt = now;
           o.history.push({ status: ST.PICKING_UP, at: now, by: who.name });
         }
@@ -525,7 +540,7 @@ const server = http.createServer(async (req, res) => {
       }
       const now = new Date().toISOString();
       for (const o of group) {
-        o.status = ST.PICKED_UP; // "ပေးပို့သူထံမှ ယူပြီးပါပြီ"
+        o.status = ST.PICKED_UP;
         o.updatedAt = now;
         o.pickupConfirmedAt = now;
         if (o.deliveryFeePaidBySender) o.pickupFeeCollected = Number(o.deliveryFee || 0);
@@ -570,7 +585,7 @@ const server = http.createServer(async (req, res) => {
       } else {
         o.assignmentStatus = 'accepted';
         o.acceptedAt = now;
-        o.status = ST.DELIVERING; // "လက်ခံသူထံ ပို့နေပါပြီ"
+        o.status = ST.DELIVERING;
         o.updatedAt = now;
         o.history.push({ status: ST.DELIVERING, at: now, by: who.name });
       }
@@ -578,7 +593,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, o);
     }
 
-    // 6. Status update (Admin can set any status; Staff can press Ship -> "လက်ခံသူထံ ပို့နေပါပြီ" or Delivered -> "လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ")
+    // 6. Status update
     m = p.match(/^\/api\/orders\/([^/]+)\/status$/);
     if (m && req.method === 'PATCH') {
       const o = d.orders.find(x => x.id === m[1]);
@@ -593,11 +608,10 @@ const server = http.createServer(async (req, res) => {
         if (o.assignmentStatus !== 'accepted') {
           return send(res, 403, { error: 'Delivery တာဝန်ကို အရင် "လက်ခံမည်" နှိပ်ပေးရန် လိုအပ်ပါသည်' });
         }
-        // Map staff actions cleanly
         if (nextStatus === 'Ship' || nextStatus === ST.DELIVERING) {
-          nextStatus = ST.DELIVERING; // "လက်ခံသူထံ ပို့နေပါပြီ"
+          nextStatus = ST.DELIVERING;
         } else if (nextStatus === 'Delivered' || nextStatus === ST.DELIVERED) {
-          nextStatus = ST.DELIVERED; // "လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ"
+          nextStatus = ST.DELIVERED;
         } else if (nextStatus === 'Return' || nextStatus === 'Cancel') {
           // allowed if staff marks return/cancel
         } else {
@@ -629,7 +643,7 @@ const server = http.createServer(async (req, res) => {
 
     return send(res, 404, { error: 'API route not found' });
   } catch (e) {
-    return send(res, 400, { error: e.message });
+    return send(res, 400, { error: e && e.message ? e.message : 'Bad request' });
   }
 });
 
