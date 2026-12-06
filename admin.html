@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOYAR Admin</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fb;font:15px Arial;color:#172033}
+header{background:#1264c8;color:white;padding:18px 24px;display:flex;justify-content:space-between;align-items:center}
+main{width:100%;max-width:none;margin:18px auto;padding:0 12px}
+.card{background:white;border-radius:14px;padding:20px;margin-bottom:18px;box-shadow:0 2px 12px #1020400d}
+input,select,button{padding:11px;border:1px solid #ccd4e0;border-radius:8px;font:inherit}
+button{background:#1264c8;color:white;border:0;cursor:pointer}
+button.secondary{background:#64748b}
+button.danger{background:#c0392b}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+.row input,.row select{flex:1;min-width:150px}
+table{width:100%;min-width:1120px;border-collapse:collapse;table-layout:fixed}
+td,th{text-align:left;padding:8px 9px;border-bottom:1px solid #edf0f5;vertical-align:middle;overflow-wrap:anywhere}
+th{background:#f7f9fc;font-size:13px;white-space:nowrap}
+#orders .table-wrap{width:100%;overflow-x:auto}
+#orders table{min-width:1280px;table-layout:fixed}#orders table th:nth-child(1){width:10%}#orders table th:nth-child(2){width:9%}#orders table th:nth-child(3){width:9%}#orders table th:nth-child(4),#orders table th:nth-child(5){width:10%}#orders table th:nth-child(6){width:12%}#orders table th:nth-child(7),#orders table th:nth-child(8){width:14%}#orders table th:nth-child(9){width:12%}
+#orders td{font-size:13px}
+#orders .assign-stack{min-width:0;gap:5px}
+#orders .assign-action{display:flex;flex-direction:row;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0}
+#orders .assign-action select{flex:1 1 auto;width:1%;min-width:0;padding:6px 5px;font-size:11px}
+#orders .assign-action button{flex:0 0 auto;width:auto;min-width:76px;padding:7px 8px;font-size:11px;white-space:nowrap}
+#orders .assign-success{display:block;margin:2px 0 0;font-size:10px;white-space:normal}
+#orders .status-cell select{width:100%;min-width:0;padding:6px 4px;font-size:11px}
+#orders .status-cell button{width:100%;padding:6px 4px;margin-top:4px;font-size:11px}
+#orders .status-current{display:block;font-weight:700;color:#1264c8;margin-bottom:4px;font-size:12px}
+.muted{color:#718096}
+.hidden{display:none}
+.pill{padding:4px 8px;border-radius:20px;background:#e8f1ff;color:#1264c8;font-size:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{background:#e5edf8;color:#1455a0}
+.tabs button.active{background:#1264c8;color:white}
+#staff table{min-width:1120px}
+#staff td{font-size:13px}
+.staff-action{display:flex;flex-direction:column;gap:6px;min-width:120px}
+.staff-action button{padding:8px;font-size:12px}
+.money-pending{color:#c56a00;font-weight:bold}
+.money-received{color:#16803c;font-weight:bold}
+.staff-confirm-pop{position:fixed;z-index:9999;width:min(330px,calc(100vw - 24px));padding:14px;background:#fff;border:1px solid #d7dfeb;border-radius:12px;box-shadow:0 12px 36px rgba(15,35,65,.24);color:#172033}
+.staff-confirm-pop:before{content:"";position:absolute;top:-7px;left:24px;width:12px;height:12px;background:#fff;border-left:1px solid #d7dfeb;border-top:1px solid #d7dfeb;transform:rotate(45deg)}
+.staff-confirm-pop .pop-actions{display:flex;gap:8px;margin-top:12px}
+.staff-confirm-pop .pop-actions button{flex:1;padding:9px 10px;font-size:13px}
+.staff-confirm-pop .pop-title{font-weight:600;line-height:1.55}
+.staff-confirm-pop .pop-note{font-size:12px;color:#718096;margin-top:5px}
+#login{max-width:420px;margin:12vh auto}
+.small{font-size:12px}
+.status{font-weight:bold}
+
+.assign-success{display:inline-block;margin-left:8px;color:#16803c;font-weight:600;font-size:13px;}
+.assign-error{display:inline-block;margin-left:8px;color:#b42318;font-size:13px;}
+.assign-stack{display:flex;flex-direction:column;gap:7px;min-width:185px}
+.assign-stack select{width:100%;min-width:0}
+.assign-action{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.assign-action button{white-space:nowrap}
+.pagination{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:14px}
+.pagination button:disabled{opacity:.45;cursor:not-allowed}
+.pagination .page-info{color:#64748b;font-size:13px}
+</style>
+</head>
+
+<body>
+<header>
+<b>LOYAR · Admin Dashboard</b>
+<a href="/staff.html" style="color:white;margin-left:auto;margin-right:14px">Delivery Staff Portal ↗</a>
+<button id="logout" class="secondary hidden" onclick="logout()">Log out</button>
+</header>
+
+<main>
+<section id="login" class="card">
+<h2>Admin Login</h2>
+<div class="row"><input id="username" placeholder="Username" value="admin"></div>
+<div class="row"><input id="password" placeholder="Password" type="password"></div>
+<button onclick="adminLogin()">Sign in</button>
+<p class="muted small">Change the default password before deployment.</p>
+<p id="loginmsg"></p>
+</section>
+
+<section id="app" class="hidden">
+<div class="tabs">
+<button class="active" onclick="tab('orders',this)">Orders</button>
+<button onclick="tab('routes',this)">Townships & Rates</button>
+<button onclick="tab('staff',this)">Delivery Staff</button>
+<button onclick="tab('care',this);loadCustomerCare()">Customer Care</button>
+</div>
+
+<div id="orders" class="card">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+<h2 style="margin:0">Orders</h2>
+<button type="button" id="toggleCreateBtn" onclick="toggleCreateForm()">＋ Create New Order</button>
+</div>
+
+<div id="createOrderPanel" class="card hidden" style="margin:16px 0 22px;padding:18px;border:1px solid #dbe5f2;box-shadow:none">
+<h2>Create New Order</h2>
+
+<div class="row">
+<input id="oSender" placeholder="Sender name">
+<input id="oSenderPhone" placeholder="Sender phone">
+</div>
+
+<div class="row">
+<select id="oPickupTown"></select>
+<input id="oPickupArea" placeholder="Pickup ward / area">
+</div>
+
+<div class="row">
+<input id="oPickupAddress" placeholder="Full pickup address">
+</div>
+
+<div id="singleReceiverFields">
+<div class="row">
+<input id="oReceiver" placeholder="Receiver name">
+<input id="oReceiverPhone" placeholder="Receiver phone">
+</div>
+
+<div class="row">
+<select id="oDeliveryTown"></select>
+<input id="oDeliveryArea" placeholder="Delivery ward / area">
+</div>
+
+<div class="row">
+<input id="oDeliveryAddress" placeholder="Full delivery address (optional)">
+</div>
+</div>
+
+<div class="row">
+<input id="oQty" type="number" min="1" max="100" value="1" placeholder="Number of packages / Ways" oninput="toggleWayFields()">
+<input id="oWeight" type="number" min="0.1" step="0.1" value="1" placeholder="Weight (Kg)">
+<input id="oValue" type="number" min="0" value="0" placeholder="Goods value (MMK)">
+</div>
+
+<div class="row">
+<select id="oGoods">
+<option>General</option>
+<option>Food</option>
+<option>Clothing</option>
+<option>Documents</option>
+<option>Electronics</option>
+<option>Fragile</option>
+</select>
+<input id="oCod" type="number" min="0" value="0" placeholder="COD amount (MMK)">
+<input id="oFee" readonly placeholder="Delivery fee (MMK)">
+</div>
+
+<div class="row">
+<input id="oRemark" placeholder="Remark / special instructions">
+</div>
+
+<button onclick="createOrder()">Create Order</button>
+<button type="button" class="secondary" onclick="toggleCreateForm(false)">Close</button>
+<span id="createMsg" class="muted"></span>
+</div>
+
+<hr style="border:0;border-top:1px solid #edf0f5;margin:22px 0">
+
+<h2>All Orders · Pickup / Delivery Assign (တစ် Way ချင်းစီ)</h2>
+<p class="muted small">Pickup Assign ကို Way တစ်ခုချင်းစီဘေးမှာ ပြထားသော်လည်း Pickup လိပ်စာ Group တစ်ခုလုံးအတွက် တစ်ကြိမ်သာ သတ်မှတ်ပေးပါမည်။ Delivery Assign က Way တစ်ခုချင်းစီ သီးခြားဖြစ်သည်။ စာရင်းကို တစ်မျက်နှာလျှင် ၁၀ Way ပြထားပါမည်။</p>
+<button onclick="loadOrders()">Refresh</button>
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Tracking</th>
+<th>ပို့သူအမည်</th>
+<th>လက်ခံသူအမည်</th>
+<th>ပို့ဆောင်သည့်မြို့နယ်</th>
+<th>လက်ခံမည့်မြို့နယ်</th>
+<th>COD / Delivery ခ</th>
+<th>Pickup Assign</th>
+<th>Delivery Assign</th>
+<th>လက်ရှိ Status</th>
+</tr>
+</thead>
+<tbody id="ordersBody"></tbody>
+</table>
+<div id="ordersPagination" class="pagination"></div>
+</div>
+</div>
+
+<div id="routes" class="card hidden">
+<h2>Townships</h2>
+<div class="row">
+<input id="townName" placeholder="Township name">
+<button onclick="addTown()">Add township (Pickup + Delivery)</button>
+</div>
+<p class="muted small">မြို့နယ်တစ်ခု ထည့်လိုက်သည်နှင့် Pickup နှင့် Delivery နှစ်မျိုးလုံးအတွက် အလိုအလျောက်အသုံးပြုနိုင်ပါမည်။</p>
+<div id="townList" class="table-wrap" style="overflow-x:auto"></div>
+<div id="townPagination" class="pagination"></div>
+
+<h2>Route rates</h2>
+<div class="row">
+<select id="rateFrom"></select>
+<select id="rateTo"></select>
+<input id="rateAmount" type="number" min="0" placeholder="Base fee (MMK)">
+<input id="baseKg" type="number" min="0.1" step="0.1" value="1" placeholder="Included Kg">
+<input id="extraKgFee" type="number" min="0" value="500" placeholder="Extra fee per Kg (MMK)">
+<button onclick="saveRate()">Save both directions</button>
+</div>
+<div id="rateList"></div>
+<div id="ratePagination" class="pagination"></div>
+</div>
+
+<div id="staff" class="card hidden">
+<h2>Delivery Staff Accounts</h2>
+<div class="row">
+<input id="staffName" placeholder="Staff full name">
+<input id="staffUser" placeholder="Username">
+<input id="staffPass" type="password" placeholder="Temporary password">
+<button onclick="addStaff()">Create staff</button>
+</div>
+<div class="row" style="align-items:end">
+<label>From date<br><input id="staffFrom" type="date"></label>
+<label>To date<br><input id="staffTo" type="date"></label>
+<button type="button" onclick="loadStaff()">Filter</button>
+<button type="button" class="secondary" onclick="setStaffLast30()">Last 30 days</button>
+</div>
+<p class="muted small">ငွေစာရင်းတွင် Receiver ဆီမှ ကောက်ငွေ + Pickup လုပ်ချိန် Sender ဆီမှ ရရှိငွေ ပါဝင်သည်။ ငွေလက်ခံပြီးပါက လက်ကျန်ငွေ 0 ဖြစ်ပြီး History တွင် မှတ်တမ်းကျန်မည်။</p>
+<div class="table-wrap" style="overflow-x:auto">
+<table style="min-width:1120px">
+<thead><tr>
+<th>ဝန်ထမ်း</th><th>အခြေအနေ</th><th>Pickup Way</th><th>Delivery Way</th>
+<th>Sender ဆီမှ</th><th>Receiver ဆီမှ</th><th>စုစုပေါင်း ကောက်ငွေ</th><th>To Received</th><th>လုပ်ဆောင်ချက်</th>
+</tr></thead>
+<tbody id="staffList"></tbody>
+</table></div>
+<h3>ငွေလက်ခံမှု မှတ်တမ်း</h3><div id="staffDepositHistory" class="small"></div>
+</div>
+
+<div id="care" class="card hidden">
+<h2>Customer Care · Merchant COD Payout</h2>
+<p class="muted small">Merchant တစ်ဦးချင်းစီ၏ Delivered Way များအတွက် COD စာရင်းနှင့် ပြန်လွှဲရန်ကျန်ငွေကို ပြသထားပါသည်။</p>
+<div class="table-wrap" style="overflow-x:auto">
+<table style="min-width:1180px">
+<thead><tr><th>Merchant အမည်</th><th>ဖုန်းနံပါတ်</th><th>မြို့နယ်</th><th>Delivered Way</th><th>Total COD</th><th>Paid COD</th><th>To Receive COD</th><th>လက်ခံမည့်အကောင့်</th><th>လုပ်ဆောင်ချက်</th></tr></thead>
+<tbody id="merchantList"><tr><td colspan="9">Loading...</td></tr></tbody>
+</table></div>
+<h3>COD လွှဲပေးမှုမှတ်တမ်း</h3><div id="merchantPayoutHistory" class="small"></div>
+</div>
+</section>
+</main>
+
+<script>
+let T=[],S=[],R=[];
+const ROUTE_LIST_PAGE_SIZE=5;
+let townListPage=1,rateListPage=1,showAllTowns=false,showAllRates=false;
+function toggleWayFields(){const one=Number($('oQty').value||1)===1;$('singleReceiverFields').classList.toggle('hidden',!one);$('createMsg').textContent=one?'Way 1: Receiver details can be entered now or later.':'Multiple ways: receiver, township, address and COD will be entered separately after creating the order.';}
+const $=id=>document.getElementById(id);
+const escapeHtml=value=>String(value??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+
+const api=async(path,method='GET',data)=>{
+ const r=await fetch('/api'+path,{
+  method,
+  headers:{
+   'Content-Type':'application/json',
+   'Authorization':'Bearer '+localStorage.loirToken
+  },
+  body:data?JSON.stringify(data):undefined
+ });
+ const j=await r.json();
+ if(!r.ok)throw Error(j.error||'Request failed');
+ return j;
+};
+
+function toggleCreateForm(force){
+ const panel=$('createOrderPanel');
+ const btn=$('toggleCreateBtn');
+ const open=force===undefined?panel.classList.contains('hidden'):!!force;
+ panel.classList.toggle('hidden',!open);
+ btn.textContent=open?'− Close Order Form':'＋ Create New Order';
+ if(open)panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+async function adminLogin(){
+ try{
+  const r=await fetch('/api/auth/login',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    role:'admin',
+    username:$('username').value,
+    password:$('password').value
+   })
+  });
+  const j=await r.json();
+  if(!r.ok)throw Error(j.error||'Login failed');
+  localStorage.loirToken=j.token;
+  await show();
+ }catch(e){
+  $('loginmsg').textContent=e.message;
+ }
+}
+
+function logout(){
+ localStorage.removeItem('loirToken');
+ $('app').classList.add('hidden');
+ $('login').classList.remove('hidden');
+ $('logout').classList.add('hidden');
+}
+
+async function show(){
+ $('login').classList.add('hidden');
+ $('app').classList.remove('hidden');
+ $('logout').classList.remove('hidden');
+ try{
+  await loadRoutes();
+  await loadStaff();
+  await loadOrders();
+  await loadCustomerCare();
+ }catch(e){
+  alert(e.message);
+ }
+}
+
+function tab(id,b){
+ document.querySelectorAll('#app>.card').forEach(x=>x.classList.add('hidden'));
+ $(id).classList.remove('hidden');
+ document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
+ b.classList.add('active');
+}
+
+let allOrdersCache=[];
+let ordersPage=1;
+let showAllOrders=false;
+const ORDERS_PAGE_SIZE=10;
+
+async function loadOrders(){
+ try{
+  allOrdersCache=await api('/orders');
+  const maxPage=Math.max(1,Math.ceil(allOrdersCache.length/ORDERS_PAGE_SIZE));
+  if(ordersPage>maxPage)ordersPage=maxPage;
+  renderOrdersPage();
+ }catch(e){alert(e.message)}
+}
+function renderOrdersPage(){
+ const a=allOrdersCache;
+ const shown=showAllOrders?a:a.slice((ordersPage-1)*ORDERS_PAGE_SIZE,ordersPage*ORDERS_PAGE_SIZE);
+ $('ordersBody').innerHTML=shown.map(o=>{
+  const pickupControl=o.groupId?`<div class="assign-action"><select id="pga${o.id}"><option value="">${escAttr(o.pickupAssignedStaffName||'Select pickup staff')}</option>${S.map(x=>`<option value="${x.id}">${escAttr(x.name)}</option>`).join('')}</select><button type="button" onclick="assignPickupGroup('${escAttr(o.groupId)}','${o.id}')">Pickup Assign</button></div><span id="pgm${o.id}" class="assign-success" role="status" aria-live="polite"></span>`:'<span class="muted small">Pickup group မရှိပါ</span>';
+  const currentStatus=String(o.status||'Order Create');
+  const statusOptions=['Order Create','To Assign','သွားယူနေပါပြီ','ပေးပို့သူထံမှ ယူပြီးပါပြီ','လက်ခံသူထံ ပို့နေပါပြီ','လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ','To Ship','Ship','Delivered','Return','Cancel'];
+  const statusControl=`<div class="status-cell"><span class="status-current">${escAttr(currentStatus)}</span><select id="adminStatus${o.id}">${statusOptions.map(st=>`<option value="${st}" ${st===currentStatus?'selected':''}>${st}</option>`).join('')}</select><button type="button" onclick="adminChangeStatus('${o.id}')">ပြောင်းမည်</button><span id="statusMsg${o.id}" class="assign-success"></span></div>`;
+  return `
+   <tr>
+    <td><b>${o.tracking||'-'}</b><br><span class="muted small">${o.groupId?'Way '+o.wayNumber+'/'+o.wayCount+' · ':''}</span></td>
+    <td>${o.sender||o.customerName||'-'}</td>
+    <td>${o.receiver||'<span class="pill" style="background:#fff4cc;color:#805b00">မဖြည့်ရသေး</span>'}</td>
+    <td>${o.pickupTownship||'-'}</td>
+    <td>${o.deliveryTownship||'<span class="pill" style="background:#fff4cc;color:#805b00">မရွေးရသေး</span>'}</td>
+    <td>COD ${Number(o.codAmount||0).toLocaleString()}<br>Fee ${Number(o.deliveryFee||0).toLocaleString()} MMK<br><span class="muted small">${o.deliveryFeePaidBySender?'ပို့သူပေးပြီး':'လက်ခံသူထံမှကောက်'} · ကောက်ပြီး ${Number(o.codCollected||0).toLocaleString()}</span></td>
+    <td>${pickupControl}</td>
+    <td><div class="assign-action"><select id="a${o.id}"><option value="">${escAttr(o.assignedStaffName||'Unassigned')}</option>${S.map(s=>`<option value="${s.id}">${escAttr(s.name)}</option>`).join('')}</select><button onclick="assign('${o.id}')">Delivery Assign</button></div><span id="as${o.id}" class="assign-success" role="status" aria-live="polite"></span></td>
+    <td>${statusControl}</td>
+   </tr>
+   <tr class="way-edit-row"><td colspan="9"><details><summary>Edit this Way · ${o.tracking}</summary>
+    <div class="row"><input id="er${o.id}" placeholder="Receiver name" value="${escAttr(o.receiver||'')}"><input id="ep${o.id}" placeholder="Receiver phone" value="${escAttr(o.receiverPhone||'')}"></div>
+    <div class="row"><select id="et${o.id}" data-pickup-id="${escAttr(o.pickupTownshipId||'')}" data-weight-id="${Number(o.weightKg||1)}" onchange="calcWayFee('${o.id}')"><option value="">Delivery township</option>${T.filter(t=>t.type==='delivery'&&t.active).map(t=>`<option value="${t.id}" ${String(t.id)===String(o.deliveryTownshipId)?'selected':''}>${t.name}</option>`).join('')}</select><input id="ea${o.id}" placeholder="Ward / area" value="${escAttr(o.deliveryArea||'')}"></div>
+    <div class="row"><input id="ed${o.id}" placeholder="Full delivery address" value="${escAttr(o.deliveryAddress||o.addressText||'')}"><input id="ec${o.id}" type="number" min="0" placeholder="COD amount (MMK)" value="${Number(o.codAmount||0)}"><input id="ef${o.id}" type="number" min="0" placeholder="Delivery fee (MMK)" value="${Number(o.deliveryFee||0)}"></div>
+    <div class="row"><label><input id="fp${o.id}" type="checkbox" ${o.deliveryFeePaidBySender?'checked':''}> ပို့သူဘက်မှ Delivery ခ ပေးပြီး (ဒီ Way အတွက်)</label></div>
+    <button onclick="saveWay('${o.id}')">Save Way</button><span id="em${o.id}" class="muted"></span>
+   </details></td></tr>
+  `;
+ }).join('')||'<tr><td colspan="9">No orders yet</td></tr>';
+ renderOrdersPagination();
+}
+function renderOrdersPagination(){
+ const total=allOrdersCache.length,pages=Math.max(1,Math.ceil(total/ORDERS_PAGE_SIZE));
+ const start=total? (showAllOrders?1:(ordersPage-1)*ORDERS_PAGE_SIZE+1):0;
+ const end=showAllOrders?total:Math.min(total,ordersPage*ORDERS_PAGE_SIZE);
+ $('ordersPagination').innerHTML=total?`${showAllOrders?'<span class="page-info">Showing all '+total+' Ways</span>':`<button class="secondary" onclick="changeOrdersPage(-1)" ${ordersPage<=1?'disabled':''}>Previous</button><span class="page-info">${start}–${end} / ${total} Ways · Page ${ordersPage} of ${pages}</span><button class="secondary" onclick="changeOrdersPage(1)" ${ordersPage>=pages?'disabled':''}>Next</button>`}<button onclick="toggleAllOrders()">${showAllOrders?'Show 10 per page':'View more · View all'}</button>`:'';
+}
+function changeOrdersPage(delta){ordersPage=Math.min(Math.max(1,ordersPage+delta),Math.max(1,Math.ceil(allOrdersCache.length/ORDERS_PAGE_SIZE)));renderOrdersPage();}
+function toggleAllOrders(){showAllOrders=!showAllOrders;ordersPage=1;renderOrdersPage();}
+async function assignPickupGroup(groupId,orderId){
+ const msg=$('pgm'+orderId),staffId=$('pga'+orderId).value;
+ try{if(!staffId)throw Error('Pickup staff ကို ရွေးပေးပါ။');msg.textContent='';msg.className='assign-success';await api('/pickup-groups/assign','PATCH',{groupId,staffId});msg.textContent='✓ Successfully assigned pickup';await loadOrders();const m=$('pgm'+orderId);if(m){m.textContent='✓ Successfully assigned pickup';m.className='assign-success';}}
+ catch(e){msg.textContent=e.message;msg.className='assign-error'}
+}
+function escAttr(v){return String(v??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function routeFee(fromId,toId,weight){const r=R.find(x=>String(x.pickupId)===String(fromId)&&String(x.deliveryId)===String(toId));if(!r)return null;const extra=Math.max(0,Math.ceil(Number(weight||1)-Number(r.baseKg||1)));return Math.round(Number(r.amount||0)+extra*Number(r.extraKgFee||0));}
+function calcWayFee(id){const sel=$('et'+id);const fee=routeFee(sel.dataset.pickupId||'',sel.value,sel.dataset.weightId||1);if(fee!==null)$('ef'+id).value=fee;}
+async function adminChangeStatus(id){const msg=$('statusMsg'+id);try{const status=$('adminStatus'+id).value;await api('/orders/'+id+'/status','PATCH',{status});if(msg)msg.textContent='✓ သိမ်းပြီး';await loadOrders();await loadRoutes();if($('merchantList'))await loadCustomerCare()}catch(e){if(msg)msg.textContent='မအောင်မြင်ပါ: '+e.message}}
+async function saveWay(id){try{const tid=$('et'+id).value;const town=T.find(x=>String(x.id)===String(tid));await api('/orders/'+id,'PATCH',{receiver:$('er'+id).value.trim(),receiverPhone:$('ep'+id).value.trim(),deliveryTownship:town?.name||'',deliveryTownshipId:tid||'',deliveryArea:$('ea'+id).value.trim(),deliveryAddress:$('ed'+id).value.trim(),addressText:$('ed'+id).value.trim(),codAmount:Number($('ec'+id).value||0),deliveryFee:Number($('ef'+id).value||0),deliveryFeePaidBySender:$('fp'+id).checked});$('em'+id).textContent='Saved';await loadOrders();await loadRoutes()}catch(e){$('em'+id).textContent=e.message}}
+
+let townOrdersCache=[];
+async function loadRoutes(){
+ T=await api('/townships');
+ R=await api('/rates');
+ // Read the existing Way records; statistics are calculated from their live status.
+ townOrdersCache=await api('/orders');
+ townListPage=1; rateListPage=1;
+ renderTown();
+ renderRates();
+ fillOrderTownships();
+}
+
+function townWayStats(townName){
+ const key=String(townName||'').trim().toLowerCase();
+ const stats={pendingPickup:0,pickup:0,pendingDelivery:0,delivery:0,returned:0,cancelled:0};
+ for(const o of townOrdersCache){
+  const status=String(o.status||'Order Create');
+  const from=String(o.pickupTownship||'').trim().toLowerCase()===key;
+  const to=String(o.deliveryTownship||'').trim().toLowerCase()===key;
+  if(from){
+   if(['Order Create','To Assign','သွားယူနေပါပြီ'].includes(status)) stats.pendingPickup++;
+   else if(['ပေးပို့သူထံမှ ယူပြီးပါပြီ','လက်ခံသူထံ ပို့နေပါပြီ','လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ','To Ship','Ship','Delivered'].includes(status)) stats.pickup++;
+   else if(status==='Return') stats.returned++;
+   else if(status==='Cancel') stats.cancelled++;
+  }
+  if(to){
+   if(['ပေးပို့သူထံမှ ယူပြီးပါပြီ','လက်ခံသူထံ ပို့နေပါပြီ','To Ship','Ship'].includes(status)) stats.pendingDelivery++;
+   else if(['လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ','Delivered'].includes(status)) stats.delivery++;
+   else if(status==='Return') stats.returned++;
+   else if(status==='Cancel') stats.cancelled++;
+  }
+ }
+ stats.total=stats.pendingPickup+stats.pickup+stats.pendingDelivery+stats.delivery+stats.returned+stats.cancelled;
+ return stats;
+}
+
+function renderTown(){
+ const groups=[...new Set(T.map(x=>x.name.trim().toLowerCase()))]
+  .map(key=>T.filter(x=>x.name.trim().toLowerCase()===key));
+ const total=groups.length;
+ const pages=Math.max(1,Math.ceil(total/ROUTE_LIST_PAGE_SIZE));
+ townListPage=Math.min(townListPage,pages);
+ const visible=showAllTowns?groups:groups.slice((townListPage-1)*ROUTE_LIST_PAGE_SIZE,townListPage*ROUTE_LIST_PAGE_SIZE);
+ const rows=visible.map(g=>{
+  const ids=g.map(x=>x.id), active=g.every(x=>x.active), name=g[0].name;
+  const n=townWayStats(name);
+  return `<tr>
+   <td><strong>${escapeHtml(name)}</strong>${active?'':' <span class="pill">Disabled</span>'}</td>
+   <td>${n.pendingPickup.toLocaleString()}</td><td>${n.pickup.toLocaleString()}</td>
+   <td>${n.pendingDelivery.toLocaleString()}</td><td>${n.delivery.toLocaleString()}</td>
+   <td>${n.returned.toLocaleString()}</td><td>${n.cancelled.toLocaleString()}</td>
+   <td><strong>${n.total.toLocaleString()}</strong></td>
+   <td><button class="secondary" onclick='toggleTownGroup(${JSON.stringify(ids)},${!active})'>${active?'Disable':'Enable'}</button>
+   <button class="danger" onclick='deleteTownGroup(${JSON.stringify(ids)})'>Delete</button></td>
+  </tr>`;
+ }).join('');
+ $('townList').innerHTML=`<table style="min-width:1050px;width:100%"><thead><tr>
+  <th>မြို့နယ်</th><th>Pending Pickup Way</th><th>Pickup Way</th>
+  <th>Pending Delivery Way</th><th>Delivery Way</th><th>Return Way</th><th>Cancel Way</th><th>Total Way</th><th>လုပ်ဆောင်ချက်</th>
+ </tr></thead><tbody>${rows||'<tr><td colspan="9">မြို့နယ် မရှိသေးပါ။</td></tr>'}</tbody></table>`;
+ $('townPagination').innerHTML=renderRouteListPagination('town',total,townListPage,pages,showAllTowns);
+
+ const p=T.filter(x=>x.type==='pickup'&&x.active);
+ const d=T.filter(x=>x.type==='delivery'&&x.active);
+ $('rateFrom').innerHTML=p.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join('');
+ $('rateTo').innerHTML=d.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join('');
+}
+function routeWayStats(rate){
+ const fromName=String(T.find(x=>String(x.id)===String(rate.pickupId))?.name||'').trim().toLowerCase();
+ const toName=String(T.find(x=>String(x.id)===String(rate.deliveryId))?.name||'').trim().toLowerCase();
+ const stats={onWay:0,complete:0,returned:0,cancelled:0};
+ for(const o of townOrdersCache){
+  const from=String(o.pickupTownship||'').trim().toLowerCase();
+  const to=String(o.deliveryTownship||'').trim().toLowerCase();
+  if(from!==fromName||to!==toName) continue;
+  const status=String(o.status||'Order Create');
+  if(['လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ','Delivered'].includes(status)) stats.complete++;
+  else if(status==='Return') stats.returned++;
+  else if(status==='Cancel') stats.cancelled++;
+  else stats.onWay++;
+ }
+ stats.total=stats.onWay+stats.complete+stats.returned+stats.cancelled;
+ return stats;
+}
+function renderRates(){
+ const total=R.length;
+ const pages=Math.max(1,Math.ceil(total/ROUTE_LIST_PAGE_SIZE));
+ rateListPage=Math.min(rateListPage,pages);
+ const visible=showAllRates?R:R.slice((rateListPage-1)*ROUTE_LIST_PAGE_SIZE,rateListPage*ROUTE_LIST_PAGE_SIZE);
+ const rows=visible.map(r=>{
+  const from=T.find(x=>String(x.id)===String(r.pickupId))?.name||'?';
+  const to=T.find(x=>String(x.id)===String(r.deliveryId))?.name||'?';
+  const n=routeWayStats(r);
+  return `<tr>
+   <td><strong>${escapeHtml(from)} → ${escapeHtml(to)} (${Number(r.amount||0).toLocaleString()} MMK)</strong><div class="muted">First ${r.baseKg||1} Kg · Extra Kg ${Number(r.extraKgFee||0).toLocaleString()} MMK</div></td>
+   <td>${n.onWay.toLocaleString()}</td><td>${n.complete.toLocaleString()}</td>
+   <td>${n.returned.toLocaleString()}</td><td>${n.cancelled.toLocaleString()}</td><td><strong>${n.total.toLocaleString()}</strong></td>
+  </tr>`;
+ }).join('');
+ $('rateList').innerHTML=`<div class="table-wrap" style="overflow-x:auto"><table style="min-width:850px;width:100%"><thead><tr>
+  <th>Route (ဈေးနှုန်း)</th><th>On Way</th><th>Complete Way</th><th>Return Way</th><th>Cancel Way</th><th>Total Way</th>
+ </tr></thead><tbody>${rows||'<tr><td colspan="6">Route rate မရှိသေးပါ။</td></tr>'}</tbody></table></div>`;
+ $('ratePagination').innerHTML=renderRouteListPagination('rate',total,rateListPage,pages,showAllRates);
+}
+function renderRouteListPagination(kind,total,page,pages,showAll){
+ if(!total)return '';
+ const label=kind==='town'?'Townships':'Rates';
+ return `${showAll?`<span class="page-info">Showing all ${total} ${label}</span>`:`<button class="secondary" onclick="changeRouteListPage('${kind}',-1)" ${page<=1?'disabled':''}>Previous</button><span class="page-info">${(page-1)*ROUTE_LIST_PAGE_SIZE+1}–${Math.min(total,page*ROUTE_LIST_PAGE_SIZE)} / ${total} ${label} · Page ${page} of ${pages}</span><button class="secondary" onclick="changeRouteListPage('${kind}',1)" ${page>=pages?'disabled':''}>Next</button>`}<button class="secondary" onclick="toggleRouteListAll('${kind}')">${showAll?'Show 5 per page':'View All'}</button>`;
+}
+function changeRouteListPage(kind,delta){
+ if(kind==='town'){
+  const total=new Set(T.map(x=>x.name.trim().toLowerCase())).size;
+  townListPage=Math.min(Math.max(1,townListPage+delta),Math.max(1,Math.ceil(total/ROUTE_LIST_PAGE_SIZE)));
+  renderTown();
+ }else{
+  rateListPage=Math.min(Math.max(1,rateListPage+delta),Math.max(1,Math.ceil(R.length/ROUTE_LIST_PAGE_SIZE)));
+  renderRates();
+ }
+}
+function toggleRouteListAll(kind){
+ if(kind==='town'){showAllTowns=!showAllTowns;townListPage=1;renderTown();}
+ else{showAllRates=!showAllRates;rateListPage=1;renderRates();}
+}
+/* FIX: Backend requires BOTH name and type.
+   Create one pickup record and one delivery record. */
+async function addTown(){
+ try{
+  const name=$('townName').value.trim();
+  if(!name)throw Error('မြို့နယ်အမည် ထည့်ပေးပါ။');
+
+  const existing=T.filter(x=>x.name.trim().toLowerCase()===name.toLowerCase());
+  if(existing.some(x=>x.type==='pickup')&&existing.some(x=>x.type==='delivery')){
+   throw Error('ဒီမြို့နယ် ရှိပြီးသားပါ။');
+  }
+
+  if(!existing.some(x=>x.type==='pickup')){
+   await api('/townships','POST',{name,type:'pickup'});
+  }
+
+  if(!existing.some(x=>x.type==='delivery')){
+   await api('/townships','POST',{name,type:'delivery'});
+  }
+
+  $('townName').value='';
+  await loadRoutes();
+  alert('မြို့နယ်ကို Pickup နှင့် Delivery နှစ်မျိုးလုံး ထည့်ပြီးပါပြီ။');
+ }catch(e){
+  alert(e.message);
+  try{await loadRoutes()}catch(_){}
+ }
+}
+
+async function toggleTownGroup(ids,active){
+ try{
+  for(const id of ids){
+   await api('/townships/'+id,'PATCH',{active});
+  }
+  await loadRoutes();
+ }catch(e){
+  alert(e.message);
+ }
+}
+
+async function deleteTownGroup(ids){
+ if(!confirm('Delete township from both Pickup and Delivery?'))return;
+ try{
+  for(const id of ids){
+   await api('/townships/'+id,'DELETE');
+  }
+  await loadRoutes();
+ }catch(e){
+  alert(e.message);
+ }
+}
+
+
+async function saveRate(){
+ try{
+  if(!$('rateFrom').value||!$('rateTo').value)throw Error('Pickup နှင့် Delivery မြို့နယ် ရွေးပါ။');
+  const amount=Number($('rateAmount').value);
+  if(!Number.isFinite(amount)||amount<0)throw Error('မှန်ကန်သော Delivery fee ထည့်ပါ။');
+
+  await api('/rates','POST',{
+   pickupId:$('rateFrom').value,
+   deliveryId:$('rateTo').value,
+   amount,
+   baseKg:Number($('baseKg').value||1),
+   extraKgFee:Number($('extraKgFee').value||0)
+  });
+
+  alert('Rate saved.');
+  await loadRoutes();
+ }catch(e){
+  alert(e.message);
+ }
+}
+
+function fillOrderTownships(){
+ const p=T.filter(x=>x.type==='pickup'&&x.active);
+ const d=T.filter(x=>x.type==='delivery'&&x.active);
+
+ $('oPickupTown').innerHTML='<option value="">Pickup township</option>'+
+  p.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
+
+ $('oDeliveryTown').innerHTML='<option value="">Delivery township</option>'+
+  d.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
+}
+
+function calcOrderFee(){
+ const from=$('oPickupTown').value;
+ const to=$('oDeliveryTown').value;
+ const w=Number($('oWeight').value||1);
+
+ const r=R.find(x=>String(x.pickupId)===String(from)&&String(x.deliveryId)===String(to));
+
+ if(!r){
+  $('oFee').value='';
+  return;
+ }
+
+ const base=Number(r.amount||0);
+ const included=Number(r.baseKg||1);
+ const extra=Number(r.extraKgFee||0);
+
+ $('oFee').value=Math.round(base+Math.max(0,Math.ceil(w-included))*extra).toLocaleString()+' MMK';
+}
+
+async function createOrder(){
+ try{
+  const pickupTown=T.find(x=>String(x.id)===$('oPickupTown').value);
+  if(!$('oSender').value.trim()||!$('oSenderPhone').value.trim()||!pickupTown||!$('oPickupAddress').value.trim())throw Error('Please complete sender name, phone, pickup township and pickup address.');
+  const quantity=Number($('oQty').value||1),weight=Number($('oWeight').value||1);
+  if(!Number.isInteger(quantity)||quantity<1||quantity>100)throw Error('Ways must be between 1 and 100.');
+  if(!Number.isFinite(weight)||weight<=0)throw Error('Weight must be greater than zero.');
+  let firstTown=null,fee=0;
+  if(quantity===1){
+   firstTown=T.find(x=>String(x.id)===$('oDeliveryTown').value);
+   if(firstTown){const rate=R.find(x=>String(x.pickupId)===String(pickupTown.id)&&String(x.deliveryId)===String(firstTown.id));if(!rate)throw Error('No route rate found. Set this route rate first.');fee=Number(rate.amount||0)+Math.max(0,Math.ceil(weight-Number(rate.baseKg||1)))*Number(rate.extraKgFee||0)}
+  }
+  const groupId='GRP'+Date.now().toString(36).toUpperCase();let made=[];
+  for(let i=1;i<=quantity;i++){
+   const isSingle=quantity===1;
+   const payload={kind:'delivery',groupId,wayNumber:i,wayCount:quantity,sender:$('oSender').value.trim(),senderPhone:$('oSenderPhone').value.trim(),pickupTownship:pickupTown.name,pickupTownshipId:pickupTown.id,pickupArea:$('oPickupArea').value.trim(),pickupAddress:$('oPickupAddress').value.trim(),receiver:isSingle?$('oReceiver').value.trim():'',receiverPhone:isSingle?$('oReceiverPhone').value.trim():'',deliveryTownship:isSingle?(firstTown?.name||''):'',deliveryTownshipId:isSingle?(firstTown?.id||''):'',deliveryArea:isSingle?$('oDeliveryArea').value.trim():'',deliveryAddress:isSingle?$('oDeliveryAddress').value.trim():'',addressText:isSingle?$('oDeliveryAddress').value.trim():'',quantity:1,weightKg:weight,goodsValue:Number($('oValue').value||0),goodsType:$('oGoods').value,codAmount:isSingle?Number($('oCod').value||0):0,deliveryFee:isSingle?fee:0,deliveryFeePaidBySender:false,remark:$('oRemark').value.trim()};
+   made.push(await api('/orders','POST',payload));
+  }
+  $('createMsg').textContent=`Created ${made.length} Way(s). Tracking: ${made.map(x=>x.tracking).join(', ')}`;
+  await loadOrders();
+  ['oSender','oSenderPhone','oPickupArea','oPickupAddress','oReceiver','oReceiverPhone','oDeliveryArea','oDeliveryAddress','oRemark'].forEach(id=>$(id).value='');
+  $('oQty').value='1';$('oWeight').value='1';$('oValue').value='0';$('oCod').value='0';$('oFee').value='';toggleWayFields();
+ }catch(e){$('createMsg').textContent=e.message}
+}
+
+let merchantRows=[];
+function mmk(v){return Number(v||0).toLocaleString('en-US')+' MMK'}
+async function loadCustomerCare(){
+ const body=$('merchantList');if(!body)return;
+ try{
+  const result=await api('/admin/customer-care');merchantRows=result.merchants||[];
+  body.innerHTML=merchantRows.map(m=>{
+   const account=m.account||{};
+   const accountText=[account.method,account.accountName,account.accountNumber].filter(Boolean).join(' · ')||'မမှတ်သားရသေးပါ';
+   return `<tr>
+    <td><b>${escapeHtml(m.name||'-')}</b></td><td>${escapeHtml(m.phone||'-')}</td><td>${escapeHtml(m.township||'-')}</td>
+    <td>${Number(m.deliveredWays||0)}</td><td><b>${mmk(m.totalCOD)}</b></td><td class="money-received">${mmk(m.paidCOD)}</td><td class="money-pending"><b>${mmk(m.toReceiveCOD)}</b></td>
+    <td><div>${escapeHtml(accountText)}</div><details style="margin-top:6px"><summary>အကောင့်ပြင်ရန်</summary>
+     <div class="row"><select id="am${m.key}"><option value="">Payment method</option><option ${account.method==='KPay'?'selected':''}>KPay</option><option ${account.method==='WavePay'?'selected':''}>WavePay</option><option ${account.method==='Bank'?'selected':''}>Bank</option></select><input id="an${m.key}" placeholder="Account name" value="${escAttr(account.accountName||'')}"><input id="ap${m.key}" placeholder="KPay / Bank number" value="${escAttr(account.accountNumber||'')}"><button type="button" onclick="saveMerchantAccount('${m.key}')">Save account</button></div><span id="ammsg${m.key}" class="small"></span>
+    </details></td>
+    <td><button type="button" ${Number(m.toReceiveCOD)<=0?'disabled':''} onclick="toggleMerchantPay('${m.key}')">Pay Now</button><div id="paybox${m.key}"></div></td>
+   </tr>`;
+  }).join('')||'<tr><td colspan="9">ပို့ဖူးသော Merchant မရှိသေးပါ။</td></tr>';
+  const history=result.payouts||[];
+  $('merchantPayoutHistory').innerHTML=history.length?`<div class="table-wrap" style="overflow-x:auto"><table style="min-width:850px"><thead><tr><th>ရက်စွဲ</th><th>Merchant</th><th>Payment နည်း</th><th>Transaction ID (နောက်ဆုံး ၆ လုံး)</th><th>လွှဲငွေ</th></tr></thead><tbody>${history.map(x=>`<tr><td>${x.at?new Date(x.at).toLocaleString():'-'}</td><td>${escapeHtml(x.merchantName||'-')}</td><td>${escapeHtml(x.method||'-')}</td><td>${escapeHtml(x.transactionLast6||'-')}</td><td class="money-received">${mmk(x.amount)}</td></tr>`).join('')}</tbody></table></div>`:'လွှဲပေးမှုမှတ်တမ်း မရှိသေးပါ။';
+ }catch(e){body.innerHTML=`<tr><td colspan="9" class="assign-error">${escapeHtml(e.message)}</td></tr>`;}
+}
+function toggleMerchantPay(key){
+ const m=merchantRows.find(x=>x.key===key);if(!m)return;const box=$('paybox'+key);
+ if(box.innerHTML){box.innerHTML='';return;}
+ const account=m.account||{};
+ box.innerHTML=`<div style="min-width:240px;padding:10px;margin-top:8px;border:1px solid #dbe5f2;border-radius:8px;background:#f8fafc">
+  <div class="small muted">To Receive: <b>${mmk(m.toReceiveCOD)}</b></div>
+  <select id="pm${key}" style="width:100%;margin:5px 0"><option value="">ငွေလွှဲနည်းရွေးပါ</option><option ${account.method==='KPay'?'selected':''}>KPay</option><option ${account.method==='WavePay'?'selected':''}>WavePay</option><option ${account.method==='Bank'?'selected':''}>Bank</option></select>
+  <input id="pt${key}" maxlength="6" placeholder="Transaction ID နောက်ဆုံး ၆ လုံး" style="width:100%;margin:5px 0">
+  <input id="pa${key}" type="number" min="1" max="${Number(m.toReceiveCOD)}" placeholder="လွှဲမည့်ငွေပမာဏ (MMK)" style="width:100%;margin:5px 0">
+  <button type="button" onclick="submitMerchantPay('${key}')">ငွေလွှဲပြီး မှတ်တမ်းတင်မည်</button><button type="button" class="secondary" onclick="toggleMerchantPay('${key}')">ပိတ်မည်</button><div id="pmsg${key}" class="small" style="margin-top:6px"></div>
+ </div>`;
+}
+async function saveMerchantAccount(key){
+ const msg=$('ammsg'+key);try{await api('/admin/customer-care/'+encodeURIComponent(key),'PATCH',{method:$('am'+key).value,accountName:$('an'+key).value.trim(),accountNumber:$('ap'+key).value.trim()});msg.textContent='✓ သိမ်းပြီးပါပြီ';msg.className='small assign-success';await loadCustomerCare();}catch(e){msg.textContent=e.message;msg.className='small assign-error';}
+}
+async function submitMerchantPay(key){
+ const msg=$('pmsg'+key);try{
+  const method=$('pm'+key).value,transactionLast6=$('pt'+key).value.trim(),amount=Number($('pa'+key).value);
+  if(!method)throw Error('ငွေလွှဲနည်း ရွေးပေးပါ။');if(!/^[A-Za-z0-9]{6}$/.test(transactionLast6))throw Error('Transaction ID နောက်ဆုံး ၆ လုံး ထည့်ပါ။');if(!Number.isFinite(amount)||amount<=0)throw Error('မှန်ကန်သော ငွေပမာဏ ထည့်ပါ။');
+  await api('/admin/customer-care/'+encodeURIComponent(key)+'/payout','POST',{method,transactionLast6,amount});
+  await loadCustomerCare();
+ }catch(e){msg.textContent=e.message;msg.className='assign-error';}
+}
+
+let staffConfirmAction=null;
+let staffConfirmPosition=null;
+function money(v){return Number(v||0).toLocaleString('en-US')+' MMK'}
+function localISODate(d){const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
+function setStaffLast30(){const to=new Date(),from=new Date();from.setDate(to.getDate()-29);$('staffFrom').value=localISODate(from);$('staffTo').value=localISODate(to);loadStaff()}
+async function loadStaff(){
+ try{
+  if(!$('staffFrom').value||!$('staffTo').value){setStaffLast30();return;}
+  const qs=new URLSearchParams({from:$('staffFrom').value,to:$('staffTo').value});
+  const result=await api('/admin/staff-ledger?'+qs.toString());
+  S=result.staff||[];
+  $('staffList').innerHTML=S.map(s=>{
+   const pending=Number(s.balance||0);
+   const active=s.active!==false;
+   return `<tr>
+    <td><b>${escAttr(s.name||'-')}</b><br><span class="muted">${escAttr(s.username||'')}</span><br><span class="muted small">ခန့်ထားသည့်ရက်: ${s.createdAt?new Date(s.createdAt).toLocaleDateString(): '-'}</span></td>
+    <td><b style="color:${active?'#16803c':'#718096'}">${active?'Active':'Inactive'}</b></td>
+    <td>${Number(s.pickupWays||0)}</td><td>${Number(s.deliveryWays||0)}</td>
+    <td><b>${money(s.rangeSender)}</b></td><td><b>${money(s.rangeReceiver)}</b></td>
+    <td><b>${money(s.collected)}</b></td>
+    <td><span class="money-pending">${money(pending)}</span><br><span class="small money-pending">${pending>0?'To Received':'လက်ခံရန်ငွေမရှိပါ'}</span></td>
+    <td><div class="staff-action">
+      ${active?`<button type="button" class="danger" onclick="askStaffAction('${s.id}','suspend',this)">ဝန်ထမ်းရပ်ဆိုင်းရန်</button>`:`<button type="button" onclick="askStaffAction('${s.id}','rehire',this)">ပြန်ခန့်ထားရန်</button>`}
+      <button type="button" class="secondary" ${pending<=0?'disabled':''} onclick="askStaffAction('${s.id}','receive',this)">ငွေလက်ခံပြီးပြီ</button>
+    </div></td>
+   </tr>`;
+  }).join('')||'<tr><td colspan="9">ဝန်ထမ်းစာရင်း မရှိသေးပါ။</td></tr>';
+  const history=(result.deposits||[]).filter(x=>x.status==='received');
+  $('staffDepositHistory').innerHTML=history.length?`<div class="table-wrap" style="overflow-x:auto"><table style="min-width:650px"><thead><tr><th>ရက်စွဲ</th><th>ဝန်ထမ်း</th><th>လက်ခံငွေ</th><th>လက်ခံသူ</th></tr></thead><tbody>${history.map(x=>`<tr><td>${x.at?new Date(x.at).toLocaleString():'-'}</td><td>${escAttr(x.staffName||'')}</td><td class="money-received">${money(x.amount)}</td><td>${escAttr(x.receivedBy||'Admin')}</td></tr>`).join('')}</tbody></table></div>`:'လက်ခံပြီးသော ငွေစာရင်း မရှိသေးပါ။';
+  renderStaffConfirmPopup();
+ }catch(e){$('staffList').innerHTML=`<tr><td colspan="9" class="assign-error">${escAttr(e.message)}</td></tr>`;}
+}
+function renderStaffConfirmPopup(){
+ const old=document.getElementById('staffConfirmPopup');if(old)old.remove();
+ if(!staffConfirmAction||!staffConfirmPosition)return;
+ const row=S.find(x=>String(x.id)===String(staffConfirmAction.id));if(!row)return;
+ const pending=Number(row.balance||0),action=staffConfirmAction.action;
+ const title=action==='receive'?`${escAttr(row.name||'ဝန်ထမ်း')} ထံမှ ${money(pending)} ကို ရုံးက လက်ခံမှာ သေချာပါသလား။`:action==='suspend'?'ဒီဝန်ထမ်းကို ရပ်ဆိုင်းမှာ သေချာပါသလား။':'ဒီဝန်ထမ်းကို ပြန်ခန့်မှာ သေချာပါသလား။';
+ const pop=document.createElement('div');pop.id='staffConfirmPopup';pop.className='staff-confirm-pop';
+ pop.innerHTML=`<div class="pop-title">${title}</div><div class="pop-note">ယခင် Order နှင့် ငွေစာရင်းများ မပျောက်ပါ။</div><div class="pop-actions"><button type="button" onclick="confirmStaffAction('${staffConfirmAction.id}')">အတည်ပြုမည်</button><button type="button" class="secondary" onclick="cancelStaffAction()">မလုပ်တော့ပါ</button></div><div id="staffConfirmMsg${staffConfirmAction.id}" class="small" style="margin-top:7px"></div>`;
+ document.body.appendChild(pop);
+ const left=Math.max(12,Math.min(staffConfirmPosition.left,window.innerWidth-342));
+ let top=staffConfirmPosition.bottom+10;if(top+150>window.innerHeight)top=Math.max(12,staffConfirmPosition.top-160);
+ pop.style.left=left+'px';pop.style.top=top+'px';
+}
+async function askStaffAction(id,action,button){
+ const r=button.getBoundingClientRect();staffConfirmPosition={left:r.left,top:r.top,bottom:r.bottom};
+ staffConfirmAction={id,action};await loadStaff();
+}
+async function cancelStaffAction(){staffConfirmAction=null;staffConfirmPosition=null;const p=document.getElementById('staffConfirmPopup');if(p)p.remove();}
+async function confirmStaffAction(id){
+ const pendingAction=staffConfirmAction;
+ if(!pendingAction||pendingAction.id!==id)return;
+ const msg=$('staffConfirmMsg'+id);
+ const buttons=document.querySelectorAll('#staffConfirmPopup button');buttons.forEach(b=>b.disabled=true);
+ try{
+  if(pendingAction.action==='receive'){
+   const row=S.find(x=>x.id===id);const amount=Number(row?.balance||0);
+   if(amount<=0)throw new Error('လက်ခံရန် ကျန်ငွေမရှိပါ။');
+   await api('/admin/staff/'+encodeURIComponent(id)+'/receive','POST',{});
+  }else{
+   await api('/staff/'+encodeURIComponent(id),'PATCH',{active:pendingAction.action==='rehire'});
+  }
+  staffConfirmAction=null;staffConfirmPosition=null;const popup=document.getElementById('staffConfirmPopup');if(popup)popup.remove();await loadStaff();
+ }catch(e){if(msg)msg.textContent=e.message;buttons.forEach(b=>b.disabled=false);}
+}
+
+async function addStaff(){
+ try{
+  const name=$('staffName').value.trim();
+  const username=$('staffUser').value.trim();
+  const password=$('staffPass').value;
+  if(!name||!username||!password)throw new Error('Staff name, username and password are required.');
+  await api('/staff','POST',{name,username,password});
+  $('staffName').value='';
+  $('staffUser').value='';
+  $('staffPass').value='';
+  await loadStaff();
+  alert('Delivery staff account created.');
+ }catch(e){
+  alert(e.message);
+ }
+}
+
+async function assign(id){
+ const msg=$('as'+id);
+ try{
+  const staffId=$('a'+id).value;
+  if(!staffId){if(msg){msg.textContent='Please select a delivery staff member first.';msg.className='assign-error';}return;}
+  if(msg){msg.textContent='';msg.className='assign-success';}
+  await api('/orders/'+encodeURIComponent(id)+'/assign','PATCH',{staffId});
+  await loadOrders();
+  const done=$('as'+id);
+  if(done){done.textContent='✓ Successfully assigned';done.className='assign-success';}
+ }catch(e){
+  const target=$('as'+id);
+  if(target){target.textContent=e.message;target.className='assign-error';}
+ }
+}
+
+['oPickupTown','oDeliveryTown','oWeight'].forEach(id=>{
+ $(id).addEventListener('change',calcOrderFee);
+ $(id).addEventListener('input',calcOrderFee);
+});
+
+$('password').addEventListener('keydown',e=>{
+ if(e.key==='Enter')adminLogin();
+});
+
+async function restoreSession(){
+ if(!localStorage.loirToken)return;
+ try{
+  await show();
+ }catch(e){
+  localStorage.removeItem('loirToken');
+  $('loginmsg').textContent='Session expired. Please sign in again.';
+  $('app').classList.add('hidden');
+  $('login').classList.remove('hidden');
+  $('logout').classList.add('hidden');
+ }
+}
+
+restoreSession();
+</script>
+</body>
+</html>
