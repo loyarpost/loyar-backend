@@ -30,7 +30,7 @@ async function digestHex(value){const bytes=await crypto.subtle.digest("SHA-256"
 async function hash(password){const out=await scrypt(enc.encode(String(password)) ,enc.encode("LOYAR-2026"),16384,8,1,32);return [...out].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function picked(s){return [ST.PICKED_UP,"To Ship",ST.DELIVERING,"Ship",ST.DELIVERED,"Delivered"].includes(s)}
 function delivered(s){return s===ST.DELIVERED||s==="Delivered"}
-function staffMoney(d,id){const a=d.orders.filter(o=>o.assignedStaffId===id),p=d.orders.filter(o=>o.pickupAssignedStaffId===id);const receiver=a.reduce((n,o)=>n+Number(o.codCollected||0),0),sender=p.reduce((n,o)=>n+Number(o.deliveryFeePaidBySender&&(o.pickupConfirmedAt||picked(o.status))?o.deliveryFee||0:0),0),received=d.deposits.filter(x=>x.staffId===id&&x.status==="received").reduce((n,x)=>n+Number(x.amount||0),0);return{receiverCollected:receiver,senderCollected:sender,collected:receiver,received,balance:Math.max(0,receiver-received)}}
+function staffMoney(d,id){const a=d.orders.filter(o=>o.assignedStaffId===id),p=d.orders.filter(o=>o.pickupAssignedStaffId===id);const receiver=a.reduce((n,o)=>n+Number(o.codCollected||0),0),sender=p.reduce((n,o)=>n+Number(o.deliveryFeePaidBySender&&(o.pickupConfirmedAt||picked(o.status))?o.deliveryFee||0:0),0),received=d.deposits.filter(x=>x.staffId===id&&x.status==="received").reduce((n,x)=>n+Number(x.amount||0),0);const balance=Math.max(0,receiver-received);return{receiverCollected:receiver,senderCollected:sender,collected:balance,received:0,balance}}
 async function body(req){const t=await req.text();if(t.length>2e6)throw Error("Body too large");return t?JSON.parse(t):{}}
 export default {async fetch(request,env){
  if(request.method==="OPTIONS")return json({},204);
