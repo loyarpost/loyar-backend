@@ -257,7 +257,7 @@ const api=async(path,method='GET',data)=>{
   method,
   headers:{
    'Content-Type':'application/json',
-   'Authorization':'Bearer '+localStorage.loirToken
+   'Authorization':'Bearer '+localStorage.loirAdminToken
   },
   body:data?JSON.stringify(data):undefined
  });
@@ -288,7 +288,7 @@ async function adminLogin(){
   });
   const j=await r.json();
   if(!r.ok)throw Error(j.error||'Login failed');
-  localStorage.loirToken=j.token;
+  localStorage.loirAdminToken=j.token;
   await show();
  }catch(e){
   $('loginmsg').textContent=e.message;
@@ -296,7 +296,7 @@ async function adminLogin(){
 }
 
 function logout(){
- localStorage.removeItem('loirToken');
+ localStorage.removeItem('loirAdminToken');
  $('app').classList.add('hidden');
  $('login').classList.remove('hidden');
  $('logout').classList.add('hidden');
@@ -794,11 +794,11 @@ $('password').addEventListener('keydown',e=>{
 });
 
 async function restoreSession(){
- if(!localStorage.loirToken)return;
+ if(!localStorage.loirAdminToken)return;
  try{
   await show();
  }catch(e){
-  localStorage.removeItem('loirToken');
+  localStorage.removeItem('loirAdminToken');
   $('loginmsg').textContent='Session expired. Please sign in again.';
   $('app').classList.add('hidden');
   $('login').classList.remove('hidden');
