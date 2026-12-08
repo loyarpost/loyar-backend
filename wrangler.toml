@@ -5,7 +5,7 @@ compatibility_date = "2026-12-08"
 [[d1_databases]]
 binding = "DB"
 database_name = "loyar-db"
-database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+database_id = "a084b02e-f9b5-48d9-b11b-93a6268eb674"
 
 [assets]
 directory = "./public"
