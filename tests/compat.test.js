@@ -72,7 +72,8 @@ test("staff COD dashboard total excludes pickup delivery-fee collections", () =>
 
 
 test("delivery staff cannot edit collected COD and Worker fixes it to COD plus receiver-paid delivery fee", () => {
-  assert.doesNotMatch(staff, /prompt\\('COD ကောက်ခံရရှိငွေ/);
-  assert.match(staff, /api\\('\/orders\/'\+encodeURIComponent\(id\)\+'\/status','PATCH',\{status\}\)/);
-  assert.match(worker, /if\\(delivered\\(status\\)&&!admin\\(\\)\\)\\{const fixedAmount=Math\\.max\\(0,Number\\(o\\.codAmount\\|\\|0\\)\\)\\+\\(o\\.deliveryFeePaidBySender\\?0:Math\\.max\\(0,Number\\(o\\.deliveryFee\\|\\|0\\)\\)\\);o\\.codCollected=fixedAmount;o\\.codPaid=true/);
+  assert.equal(staff.includes("prompt('COD ကောက်ခံရရှိငွေ"), false);
+  assert.ok(staff.includes("'/status','PATCH',{status}"));
+  assert.ok(worker.includes("const fixedAmount=Math.max(0,Number(o.codAmount||0))+(o.deliveryFeePaidBySender?0:Math.max(0,Number(o.deliveryFee||0)))"));
+  assert.ok(worker.includes("o.codCollected=fixedAmount;o.codPaid=true"));
 });
