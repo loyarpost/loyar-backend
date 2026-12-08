@@ -1,11 +1,14 @@
 {
-  "name": "loyar-delivery-backend",
+  "name": "loyar-cloudflare-worker",
   "version": "1.0.0",
-  "main": "server.js",
+  "private": true,
   "scripts": {
-    "start": "node server.js"
+    "test": "node --test",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create loyar-db",
+    "db:migrate": "wrangler d1 migrations apply loyar-db --remote"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }
-
-
- 
