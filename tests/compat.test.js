@@ -83,3 +83,11 @@ test("admin receipt clears current COD totals for both staff and admin ledger", 
   assert.match(worker, /\.\.\.money/);
   assert.match(worker, /status:"received"/);
 });
+
+
+test("staff summary retains completed pickup way records and monthly count", () => {
+  assert.match(worker, /pickupCompletedThisMonth=pickup\.filter\(x=>x\.pickupConfirmedAt&&String\(x\.pickupConfirmedAt\)\.slice\(0,7\)===month\)/);
+  assert.match(worker, /pickupCompletedRecords:pickupCompletedThisMonth\.map/);
+  assert.match(staff, /ဒီလ Pickup ပြီးစီးမှတ်တမ်း/);
+  assert.match(staff, /renderPickupMonthHistory/);
+});
