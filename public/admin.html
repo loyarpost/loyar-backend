@@ -131,7 +131,6 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 <div class="row">
 <input id="oQty" type="number" min="1" max="100" placeholder="Number of packages / Ways" oninput="toggleWayFields()">
 <input id="oWeight" type="number" min="0.1" step="0.1" placeholder="Weight (Kg)">
-<input id="oValue" type="number" min="0" placeholder="Goods value (MMK)">
 </div>
 
 <div class="row">
@@ -593,6 +592,7 @@ function fillOrderTownships(){
 
  $('oDeliveryTown').innerHTML='<option value="">Delivery township</option>'+
   d.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
+ $('oPickupTown').onchange=calcOrderFee;$('oDeliveryTown').onchange=calcOrderFee;$('oWeight').oninput=calcOrderFee;
 }
 
 function calcOrderFee(){
@@ -629,7 +629,7 @@ async function createOrder(){
   const groupId='GRP'+Date.now().toString(36).toUpperCase();let made=[];
   for(let i=1;i<=quantity;i++){
    const isSingle=quantity===1;
-   const payload={kind:'delivery',groupId,wayNumber:i,wayCount:quantity,sender:$('oSender').value.trim(),senderPhone:$('oSenderPhone').value.trim(),pickupTownship:pickupTown.name,pickupTownshipId:pickupTown.id,pickupArea:$('oPickupArea').value.trim(),pickupAddress:$('oPickupAddress').value.trim(),receiver:isSingle?$('oReceiver').value.trim():'',receiverPhone:isSingle?$('oReceiverPhone').value.trim():'',deliveryTownship:isSingle?(firstTown?.name||''):'',deliveryTownshipId:isSingle?(firstTown?.id||''):'',deliveryArea:isSingle?$('oDeliveryArea').value.trim():'',deliveryAddress:isSingle?$('oDeliveryAddress').value.trim():'',addressText:isSingle?$('oDeliveryAddress').value.trim():'',quantity:1,weightKg:weight,goodsValue:Number($('oValue').value||0),goodsType:$('oGoods').value,codAmount:isSingle?Number($('oCod').value||0):0,deliveryFee:isSingle?fee:0,deliveryFeePaidBySender:false,remark:$('oRemark').value.trim()};
+   const payload={kind:'delivery',groupId,wayNumber:i,wayCount:quantity,sender:$('oSender').value.trim(),senderPhone:$('oSenderPhone').value.trim(),pickupTownship:pickupTown.name,pickupTownshipId:pickupTown.id,pickupArea:$('oPickupArea').value.trim(),pickupAddress:$('oPickupAddress').value.trim(),receiver:isSingle?$('oReceiver').value.trim():'',receiverPhone:isSingle?$('oReceiverPhone').value.trim():'',deliveryTownship:isSingle?(firstTown?.name||''):'',deliveryTownshipId:isSingle?(firstTown?.id||''):'',deliveryArea:isSingle?$('oDeliveryArea').value.trim():'',deliveryAddress:isSingle?$('oDeliveryAddress').value.trim():'',addressText:isSingle?$('oDeliveryAddress').value.trim():'',quantity:1,weightKg:weight,goodsType:$('oGoods').value,codAmount:isSingle?Number($('oCod').value||0):0,deliveryFee:isSingle?fee:0,deliveryFeePaidBySender:false,remark:$('oRemark').value.trim()};
    made.push(await api('/orders','POST',payload));
   }
   $('createOrderNotice').textContent=`အော်ဒါတင်ပြီးပါပြီ။ ${made.length} Way(s) · Tracking: ${made.map(x=>x.tracking).join(', ')}`;
@@ -637,7 +637,7 @@ async function createOrder(){
   toggleCreateForm(false);
   await loadOrders();
   ['oSender','oSenderPhone','oPickupArea','oPickupAddress','oReceiver','oReceiverPhone','oDeliveryArea','oDeliveryAddress','oRemark'].forEach(id=>$(id).value='');
-  $('oQty').value='';$('oWeight').value='';$('oValue').value='';$('oCod').value='0';$('oFee').value='';toggleWayFields();
+  $('oQty').value='';$('oWeight').value='';$('oCod').value='0';$('oFee').value='';toggleWayFields();
  }catch(e){$('createMsg').textContent=e.message}
 }
 
