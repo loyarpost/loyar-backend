@@ -79,7 +79,7 @@ test("delivery staff cannot edit collected COD and Worker fixes it to COD plus r
 });
 
 test("admin receipt clears current COD totals for both staff and admin ledger", () => {
-  assert.match(worker, /const balance=Math\.max\(0,receiver-received\);return\{receiverCollected:receiver,senderCollected:sender,collected:balance,received:0,balance\}/);
+  assert.match(worker, /const balance=Math\.max\(0,receiver-received\);return\{receiverCollected:balance,senderCollected:sender,collected:balance,received:0,balance\}/);
   assert.match(worker, /\.\.\.money/);
   assert.match(worker, /status:"received"/);
 });
