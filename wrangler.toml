@@ -1,0 +1,12 @@
+name = "loyar-backend"
+main = "src/worker.js"
+compatibility_date = "2026-12-08"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "loyar-db"
+database_id = "REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
