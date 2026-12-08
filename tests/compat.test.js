@@ -62,7 +62,7 @@ test("staff portal calls implemented staff workflow endpoints", () => {
 
 
 test("staff COD dashboard total excludes pickup delivery-fee collections", () => {
-  assert.match(worker, /collected:receiver,received,balance:Math\.max\(0,receiver-received\)/);
+  assert.match(worker, /collected:balance,received:0,balance/);
   assert.match(staff, /COD ကောက်ယူရရှိငွေ စုစုပေါင်း/);
   assert.match(staff, /To Assign/);
   assert.match(staff, /Pickup Way/);
