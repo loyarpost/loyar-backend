@@ -2,47 +2,72 @@ package com.loyar.staff;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.view.View;
-import android.webkit.WebChromeClient;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
+import android.widget.*;
 import android.text.InputType;
-import android.content.SharedPreferences;
+import org.json.*;
+import java.net.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.*;
 
 public class MainActivity extends Activity {
-    private LinearLayout root;
-    private WebView web;
-    private EditText urlInput;
-    private SharedPreferences prefs;
+  private static final String BASE="https://loyar-backend.loyarpost.workers.dev";
+  private static final int INK=Color.rgb(23,24,43), ORANGE=Color.rgb(240,75,11), BG=Color.rgb(250,248,244), MUTED=Color.rgb(124,130,144);
+  private final ExecutorService io=Executors.newSingleThreadExecutor();
+  private String token="", filter="toassign";
+  private JSONArray orders=new JSONArray(), deposits=new JSONArray(), pickupHistory=new JSONArray();
+  private JSONObject summary=new JSONObject();
+  private LinearLayout root, content;
+  private EditText searchBox;
+  private TextView message;
+  private final Map<String,TextView> counts=new HashMap<>();
 
-    @Override public void onCreate(Bundle state) {
-        super.onCreate(state);
-        prefs = getSharedPreferences("loyar_staff", MODE_PRIVATE);
-        String saved = prefs.getString("base_url", "");
-        if (saved.isEmpty()) showSetup(); else openPortal(saved);
-    }
-
-    private void showSetup() {
-        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(28, 48, 28, 24); root.setGravity(Gravity.CENTER_VERTICAL); root.setBackgroundColor(Color.WHITE);
-        TextView title = new TextView(this); title.setText("LOYAR Staff"); title.setTextSize(28); title.setTextColor(Color.rgb(20,45,80)); root.addView(title);
-        TextView help = new TextView(this); help.setText("ထည့်သွင်းထားသော Cloudflare Worker URL ကို ထည့်ပါ။ ဥပမာ https://your-worker.workers.dev"); help.setTextSize(16); help.setPadding(0,18,0,18); root.addView(help);
-        urlInput = new EditText(this); urlInput.setSingleLine(true); urlInput.setInputType(InputType.TYPE_TEXT_VARIATION_URI); urlInput.setHint("https://your-worker.workers.dev"); root.addView(urlInput);
-        Button go = new Button(this); go.setText("Staff Portal ဖွင့်မည်"); root.addView(go); go.setOnClickListener(v -> { String url=urlInput.getText().toString().trim().replaceAll("/+$", ""); if (!url.matches("https://[^\\s]+")) { urlInput.setError("HTTPS URL မှန်ကန်စွာ ထည့်ပါ"); return; } prefs.edit().putString("base_url",url).apply(); openPortal(url); });
-        setContentView(root);
-    }
-
-    private void openPortal(String base) {
-        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        Button change = new Button(this); change.setText("Server URL ပြောင်းရန်"); root.addView(change); change.setOnClickListener(v -> { if(web!=null) web.destroy(); prefs.edit().remove("base_url").apply(); showSetup(); });
-        web = new WebView(this); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true); web.setWebViewClient(new WebViewClient()); web.setWebChromeClient(new WebChromeClient()); root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-        setContentView(root); web.loadUrl(base + "/staff.html");
-    }
-    @Override public void onBackPressed() { if(web!=null && web.canGoBack()) web.goBack(); else super.onBackPressed(); }
-    @Override protected void onDestroy() { if(web!=null) web.destroy(); super.onDestroy(); }
+  @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(Color.WHITE);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);token=getPreferences(0).getString("token","");if(token.isEmpty())showLogin();else loadDashboard();}
+  private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
+  private TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);return t;}
+  private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+  private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+  private void pad(View v,int a){v.setPadding(a,a,a,a);}
+  private void baseScreen(){root=column();root.setBackgroundColor(BG);ScrollView sc=new ScrollView(this);content=column();content.setPadding(18,10,18,28);sc.addView(content);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);}
+  private void header(boolean logged){LinearLayout h=row();h.setPadding(20,16,20,10);TextView brand=text("LOYAR",25,INK,true);h.addView(brand,new LinearLayout.LayoutParams(0,-2,1));TextView sub=text("DELIVERY STAFF",10,ORANGE,true);sub.setPadding(10,5,10,5);sub.setBackground(shape(Color.rgb(255,231,220),30));h.addView(sub);if(logged){TextView out=text("ထွက်ရန်",13,INK,true);out.setPadding(12,8,4,8);out.setOnClickListener(v->{token="";getPreferences(0).edit().remove("token").apply();showLogin();});h.addView(out);}root.addView(h,0);}
+  private void showLogin(){baseScreen();header(false);LinearLayout box=column();box.setPadding(22,28,22,24);box.setBackground(shape(Color.WHITE,28));TextView logo=text("LOYAR",38,ORANGE,true);logo.setGravity(Gravity.CENTER);box.addView(logo);TextView title=text("ဝန်ထမ်း Login",22,INK,true);title.setGravity(Gravity.CENTER);title.setPadding(0,4,0,4);box.addView(title);TextView hint=text("Delivery Team",14,MUTED,false);hint.setGravity(Gravity.CENTER);box.addView(hint);
+    EditText user=input("Username",InputType.TYPE_CLASS_TEXT);EditText pass=input("Password",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);box.addView(user);box.addView(pass);Button login=button("ဝင်မည်");box.addView(login);message=text("",13,Color.RED,false);box.addView(message);login.setOnClickListener(v->{login.setEnabled(false);request("POST","/api/auth/login",new JSONObject(){ {try{put("role","staff");put("username",user.getText().toString().trim());put("password",pass.getText().toString());}catch(Exception ignored){}}},false,(data,error)->{login.setEnabled(true);if(error!=null){message.setText(error);return;}token=data.optString("token");if(token.isEmpty()){message.setText("Login မအောင်မြင်ပါ");return;}getPreferences(0).edit().putString("token",token).apply();loadDashboard();});});
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=65;content.addView(box,lp);
+  }
+  private EditText input(String hint,int type){EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(15);e.setTextColor(INK);e.setHint(hint);e.setInputType(type);e.setPadding(15,10,15,10);e.setBackground(shape(BG,16));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=10;e.setLayoutParams(p);return e;}
+  private Button button(String label){Button b=new Button(this);b.setText(label);b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setTextSize(14);b.setTypeface(null,Typeface.BOLD);b.setBackground(shape(ORANGE,16));return b;}
+  private void loadDashboard(){baseScreen();header(true);TextView loading=text("စာရင်းများ ရယူနေသည်…",15,MUTED,false);content.addView(loading);refresh();}
+  private void refresh(){request("GET","/api/staff/summary",null,true,(s,e)->{if(e!=null){if(e.contains("Login")){token="";getPreferences(0).edit().remove("token").apply();showLogin();}else toast(e);return;}summary=s;request("GET","/api/orders",null,true,(o,err)->{if(err!=null){toast(err);return;}try{orders=o.getJSONArray("data");}catch(Exception ex){orders=o.optJSONArray("orders");if(orders==null)orders=new JSONArray();}request("GET","/api/staff/deposits",null,true,(d,de)->{if(de==null)deposits=d.optJSONArray("data")!=null?d.optJSONArray("data"):d.optJSONArray("deposits")!=null?d.optJSONArray("deposits"):new JSONArray();renderDashboard();});});});}
+  private void renderDashboard(){content.removeAllViews();searchBox=input("Way No. / အမည် / ဖုန်းနံပါတ် ရှာရန်",InputType.TYPE_CLASS_TEXT);content.addView(searchBox);searchBox.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){renderTasks();}public void afterTextChanged(android.text.Editable e){}});
+    LinearLayout cash=column();cash.setPadding(18,18,18,18);cash.setBackground(shape(ORANGE,24));cash.addView(text("COD ကောက်ယူရရှိငွေ စုစုပေါင်း",15,Color.WHITE,true));cash.addView(text("MMK  "+money(summary.optDouble("codCollected")),29,Color.WHITE,true));cash.addView(text("ငွေသွင်းပြီး: "+money(summary.optDouble("deposited"))+"  ·  ကျန်ငွေ: "+money(summary.optDouble("balance"))+" MMK",13,Color.WHITE,true));Button deposit=button("ငွေသွင်းရန်");deposit.setTextColor(ORANGE);deposit.setBackground(shape(Color.WHITE,14));cash.addView(deposit);deposit.setOnClickListener(v->depositDialog());LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=12;content.addView(cash,cp);
+    TextView section=text("အလုပ်တာဝန်များ",19,INK,true);section.setPadding(2,18,2,8);content.addView(section);
+    String[][] tiles={{"toassign","To Assign"},{"pickup","Pickup Way"},{"delivery","Delivery Way"},{"return","Return Way"}};for(int i=0;i<tiles.length;i+=2){LinearLayout r=row();for(int j=i;j<Math.min(i+2,tiles.length);j++){String key=tiles[j][0];LinearLayout tile=column();tile.setGravity(Gravity.CENTER);tile.setPadding(8,15,8,15);tile.setBackground(shape(Color.WHITE,20));TextView name=text(tiles[j][1],16,INK,true);name.setGravity(Gravity.CENTER);TextView count=text("0",21,ORANGE,true);count.setGravity(Gravity.CENTER);counts.put(key,count);tile.addView(name);tile.addView(count);tile.setOnClickListener(v->{filter=key;renderTasks();});LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,112,1);tp.setMargins(0,0,8,0);r.addView(tile,tp);}content.addView(r);}
+    TextView taskTitle=text("တာဝန်စာရင်း",18,INK,true);taskTitle.setPadding(2,18,2,8);content.addView(taskTitle);LinearLayout list=column();list.setTag("tasklist");content.addView(list);TextView month=text("ဒီလ Pickup ပြီးစီးမှတ်တမ်း · "+summary.optInt("pickupCompletedThisMonth")+" Way",17,INK,true);month.setPadding(2,22,2,8);content.addView(month);JSONArray monthRows=summary.optJSONArray("pickupCompletedRecords");if(monthRows!=null)for(int i=0;i<monthRows.length();i++){JSONObject x=monthRows.optJSONObject(i);if(x!=null)content.addView(historyCard(x));}
+    TextView histTitle=text("လုပ်ဆောင်ခဲ့သော Way History",18,INK,true);histTitle.setPadding(2,20,2,8);content.addView(histTitle);for(int i=orders.length()-1;i>=0;i--){JSONObject o=orders.optJSONObject(i);if(o!=null&&("Delivered".equals(o.optString("status"))||"Return".equals(o.optString("status"))||"လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ".equals(o.optString("status"))))content.addView(historyCard(o));}
+    renderTasks();
+  }
+  private void renderTasks(){if(content==null)return;LinearLayout list=null;for(int i=0;i<content.getChildCount();i++){View v=content.getChildAt(i);if(v instanceof LinearLayout&&"tasklist".equals(v.getTag())){list=(LinearLayout)v;break;}}if(list==null)return;list.removeAllViews();int[] c={0,0,0,0};for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o==null)continue;String b=bucket(o);if(b.equals("toassign"))c[0]++;if(b.equals("pickup"))c[1]++;if(b.equals("delivery"))c[2]++;if(b.equals("return"))c[3]++;}String[] keys={"toassign","pickup","delivery","return"};for(int i=0;i<4;i++)if(counts.containsKey(keys[i]))counts.get(keys[i]).setText(""+c[i]);int shown=0;String q=searchBox==null?"":searchBox.getText().toString().toLowerCase();for(int i=0;i<orders.length();i++){JSONObject o=orders.optJSONObject(i);if(o==null||!bucket(o).equals(filter))continue;String all=(o.optString("tracking")+" "+o.optString("sender")+" "+o.optString("customerName")+" "+o.optString("receiver")+" "+o.optString("senderPhone")+" "+o.optString("receiverPhone")).toLowerCase();if(!all.contains(q))continue;list.addView(orderCard(o));shown++;}if(shown==0){TextView empty=text("တာဝန်မရှိသေးပါ",14,MUTED,false);empty.setPadding(12,22,12,22);list.addView(empty);}}
+  private String bucket(JSONObject o){String status=o.optString("status");if("Return".equals(status))return "return";boolean p=o.has("pickupAssignedStaffId")&&!o.isNull("pickupAssignedStaffId"),d=o.has("assignedStaffId")&&!o.isNull("assignedStaffId");if((p&&!"accepted".equals(o.optString("pickupAssignmentStatus")))||(d&&!"accepted".equals(o.optString("assignmentStatus"))))return "toassign";if(p&&"accepted".equals(o.optString("pickupAssignmentStatus"))&&!o.has("pickupConfirmedAt"))return "pickup";if(d&&"accepted".equals(o.optString("assignmentStatus")))return "delivery";return "history";}
+  private LinearLayout orderCard(JSONObject o){LinearLayout card=column();card.setPadding(14,13,14,13);card.setBackground(shape(Color.WHITE,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,8);card.setLayoutParams(lp);card.addView(text(o.optString("tracking"),16,INK,true));String details="အမည်: "+first(o,"sender","customerName")+"\nဖုန်း: "+o.optString("senderPhone","-")+"\nလက်ခံသူ: "+o.optString("receiver","-")+" · "+o.optString("receiverPhone","-")+"\nလမ်းကြောင်း: "+o.optString("pickupTownship","-")+" → "+o.optString("deliveryTownship","-")+"\nCOD: "+money(o.optDouble("codAmount"))+" MMK";TextView d=text(details,13,MUTED,false);d.setPadding(0,7,0,9);card.addView(d);LinearLayout actions=row();boolean pickup=o.has("pickupAssignedStaffId")&&!o.isNull("pickupAssignedStaffId"),pendingPickup=pickup&&!"accepted".equals(o.optString("pickupAssignmentStatus"));boolean pendingDelivery=o.has("assignedStaffId")&&!o.isNull("assignedStaffId")&&!"accepted".equals(o.optString("assignmentStatus"));if(pendingPickup){addAction(actions,"လက်ခံမည်",()->pickupAction(o.optString("groupId",o.optString("id")),"accepted"));addAction(actions,"ငြင်းပယ်မည်",()->pickupAction(o.optString("groupId",o.optString("id")),"rejected"));}else if(pendingDelivery){addAction(actions,"လက်ခံမည်",()->assignment(o.optString("id"),"accepted"));addAction(actions,"ငြင်းပယ်မည်",()->assignment(o.optString("id"),"rejected"));}else if("pickup".equals(filter))addAction(actions,"Pickup ပြီးဆုံး",()->confirmPickup(o.optString("groupId",o.optString("id"))));else if("delivery".equals(filter)){addAction(actions,"ပို့နေပါပြီ",()->setStatus(o.optString("id"),"Ship"));addAction(actions,"ပို့ပြီး",()->setStatus(o.optString("id"),"Delivered"));addAction(actions,"Return",()->setStatus(o.optString("id"),"Return"));}card.addView(actions);return card;}
+  private void addAction(LinearLayout row,String label,Runnable action){Button b=button(label);b.setTextSize(12);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(2,0,5,0);row.addView(b,p);b.setOnClickListener(v->action.run());}
+  private View historyCard(JSONObject o){LinearLayout box=column();box.setPadding(12,10,12,10);box.setBackground(shape(Color.WHITE,14));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,3,0,5);box.setLayoutParams(p);box.addView(text(o.optString("tracking"),14,INK,true));box.addView(text(first(o,"sender","customerName")+" · "+o.optString("senderPhone","-")+" · "+o.optString("status","Pickup ပြီး"),12,MUTED,false));return box;}
+  private String first(JSONObject o,String a,String b){String s=o.optString(a,"");return s.isEmpty()?o.optString(b,"-"):s;}
+  private String money(double n){return String.format(java.util.Locale.US,"%,.0f",n);}
+  private void pickupAction(String group,String action){request("PATCH","/api/pickup-groups/assignment",obj("groupId",group,"action",action),true,(r,e)->{if(e!=null)toast(e);else refresh();});}
+  private void confirmPickup(String group){request("PATCH","/api/pickup-groups/confirm",obj("groupId",group),true,(r,e)->{if(e!=null)toast(e);else refresh();});}
+  private void assignment(String id,String action){request("PATCH","/api/orders/"+id+"/assignment",obj("action",action),true,(r,e)->{if(e!=null)toast(e);else refresh();});}
+  private void setStatus(String id,String status){request("PATCH","/api/orders/"+id+"/status",obj("status",status),true,(r,e)->{if(e!=null)toast(e);else refresh();});}
+  private void depositDialog(){LinearLayout box=column();EditText amount=input("ငွေပမာဏ (MMK)",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);EditText note=input("မှတ်ချက်",InputType.TYPE_CLASS_TEXT);box.addView(amount);box.addView(note);new android.app.AlertDialog.Builder(this).setTitle("Admin ထံ ငွေသွင်းရန်").setView(box).setNegativeButton("ပယ်ဖျက်",null).setPositiveButton("တင်ပြမည်",(d,w)->{double n;try{n=Double.parseDouble(amount.getText().toString());}catch(Exception e){toast("ငွေပမာဏ မှန်ကန်စွာထည့်ပါ");return;}request("POST","/api/staff/deposits",obj("amount",n,"note",note.getText().toString()),true,(r,e)->{if(e!=null)toast(e);else{toast("ငွေသွင်းတင်ပြပြီးပါပြီ");refresh();}});}).show();}
+  private JSONObject obj(Object...kv){JSONObject j=new JSONObject();try{for(int i=0;i<kv.length;i+=2)j.put(String.valueOf(kv[i]),kv[i+1]);}catch(Exception ignored){}return j;}
+  private interface Done{void finish(JSONObject data,String error);}
+  private void request(String method,String path,JSONObject body,boolean auth,Done done){io.execute(()->{HttpURLConnection c=null;try{URL u=new URL(BASE+path);c=(HttpURLConnection)u.openConnection();c.setRequestMethod(method);c.setConnectTimeout(15000);c.setReadTimeout(20000);c.setRequestProperty("Content-Type","application/json");if(auth&&!token.isEmpty())c.setRequestProperty("Authorization","Bearer "+token);if(body!=null){c.setDoOutput(true);try(OutputStream os=c.getOutputStream()){os.write(body.toString().getBytes(StandardCharsets.UTF_8));}}int code=c.getResponseCode();InputStream is=code>=400?c.getErrorStream():c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream();if(is!=null){byte[] buf=new byte[4096];int n;while((n=is.read(buf))>0)out.write(buf,0,n);}JSONObject result=new JSONObject(out.toString("UTF-8"));if(code>=400)throw new IOException(result.optString("error","HTTP "+code));runOnUiThread(()->done.finish(result,null));}catch(Exception e){String m=e.getMessage()==null?"Network error":e.getMessage();runOnUiThread(()->done.finish(null,m));}finally{if(c!=null)c.disconnect();}});}
+  private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
+  @Override public void onBackPressed(){new android.app.AlertDialog.Builder(this).setMessage("App မှ ထွက်မလား?").setNegativeButton("မထွက်ပါ",null).setPositiveButton("ထွက်မည်",(d,w)->finish()).show();}
+  @Override protected void onDestroy(){io.shutdownNow();super.onDestroy();}
 }
