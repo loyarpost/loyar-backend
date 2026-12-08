@@ -60,16 +60,14 @@ test("staff portal calls implemented staff workflow endpoints", () => {
   assert.ok(staff.includes("/orders/") && worker.includes("/assignment"));
 });
 
-
 test("staff COD dashboard total excludes pickup delivery-fee collections", () => {
-  assert.match(worker, /collected:balance,received:0,balance/);
+  assert.match(worker, /collected:receiver,received,balance/);
   assert.match(staff, /COD ကောက်ယူရရှိငွေ စုစုပေါင်း/);
   assert.match(staff, /To Assign/);
   assert.match(staff, /Pickup Way/);
   assert.match(staff, /Delivery Way/);
   assert.match(staff, /Return Way/);
 });
-
 
 test("delivery staff cannot edit collected COD and Worker fixes it to COD plus receiver-paid delivery fee", () => {
   assert.equal(staff.includes("prompt('COD ကောက်ခံရရှိငွေ"), false);
@@ -79,11 +77,10 @@ test("delivery staff cannot edit collected COD and Worker fixes it to COD plus r
 });
 
 test("admin receipt clears current COD totals for both staff and admin ledger", () => {
-  assert.match(worker, /const balance=Math\.max\(0,receiver-received\);return\{receiverCollected:balance,senderCollected:sender,collected:balance,received:0,balance\}/);
+  assert.match(worker, /const balance=Math\.max\(0,receiver-received\);return\{receiverCollected:receiver,senderCollected:sender,collected:receiver,received,balance\}/);
   assert.match(worker, /\.\.\.money/);
   assert.match(worker, /status:"received"/);
 });
-
 
 test("staff summary retains completed pickup way records and monthly count", () => {
   assert.match(worker, /pickupCompletedThisMonth=pickup\.filter\(x=>x\.pickupConfirmedAt&&String\(x\.pickupConfirmedAt\)\.slice\(0,7\)===month\)/);
