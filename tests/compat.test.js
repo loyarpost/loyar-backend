@@ -77,3 +77,9 @@ test("delivery staff cannot edit collected COD and Worker fixes it to COD plus r
   assert.ok(worker.includes("const fixedAmount=Math.max(0,Number(o.codAmount||0))+(o.deliveryFeePaidBySender?0:Math.max(0,Number(o.deliveryFee||0)))"));
   assert.ok(worker.includes("o.codCollected=fixedAmount;o.codPaid=true"));
 });
+
+test("admin receipt clears current COD totals for both staff and admin ledger", () => {
+  assert.match(worker, /const balance=Math\.max\(0,receiver-received\);return\{receiverCollected:receiver,senderCollected:sender,collected:balance,received:0,balance\}/);
+  assert.match(worker, /\.\.\.money/);
+  assert.match(worker, /status:"received"/);
+});
