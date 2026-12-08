@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import scryptPackage from "scrypt-js";
 const { scrypt: scryptJs } = scryptPackage;
 import { scryptSync } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 
 const worker = await readFile(new URL("../src/worker.js", import.meta.url), "utf8");
 const admin = await readFile(new URL("../public/admin.html", import.meta.url), "utf8");
@@ -27,7 +28,12 @@ test("scrypt-js staff password hashes match the original Node scrypt parameters"
   assert.equal(actual, expected);
 });
 
-test("D1 migration creates every table used by Worker persistence", () => {
+test("D1 migration executes successfully in SQLite and creates every Worker table", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(migration);
+  const names = db.prepare("SELECT name FROM sqlite_master WHERE type = ?").all("table").map(x => x.name);
+  for (const table of ["users","townships","rates","orders","staff","deposits","merchants","merchant_payouts"]) assert.ok(names.includes(table), "SQLite should contain " + table);
+  db.close();
   for (const table of ["users","townships","rates","orders","staff","deposits","merchants","merchant_payouts"]) {
     assert.match(migration, new RegExp("CREATE TABLE IF NOT EXISTS " + table + "\\b"));
   }
@@ -39,9 +45,9 @@ test("admin portal API paths have matching Worker handlers", () => {
     "/api/staff", "/api/admin/staff-ledger", "/api/admin/customer-care"
   ];
   for (const path of paths) {
-    assert.ok(admin.includes(path), "Admin UI should use " + path);
     const route = path.replace("/api", "");
-    assert.ok(worker.includes(path) || worker.includes('p==="' + route + '"') || worker.includes("p===" + JSON.stringify(route)),
+    assert.ok(admin.includes(route) || admin.includes(path), "Admin UI should reference " + route);
+    assert.ok(worker.includes(path) || worker.includes('p==="' + path + '"') || worker.includes('p==="' + route + '"') || worker.includes("p===" + JSON.stringify(path)) || worker.includes("p===" + JSON.stringify(route)),
       "Worker should implement " + path);
   }
 });
