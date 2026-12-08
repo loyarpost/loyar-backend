@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { scrypt as scryptJs } from "scrypt-js";
+import { scryptSync } from "node:crypto";
+
+const worker = await readFile(new URL("../src/worker.js", import.meta.url), "utf8");
+const admin = await readFile(new URL("../public/admin.html", import.meta.url), "utf8");
+const staff = await readFile(new URL("../public/staff.html", import.meta.url), "utf8");
+const migration = await readFile(new URL("../migrations/0001_initial.sql", import.meta.url), "utf8");
+
+test("Worker verifies UTF-8 token payloads after signature validation", () => {
+  assert.match(worker, /new TextDecoder\(\)\.decode\(bytes\)/);
+  assert.match(worker, /crypto\.subtle\.verify\("HMAC"/);
+});
+
+test("scrypt-js staff password hashes match the original Node scrypt parameters", async () => {
+  const password = "LOYAR-test-မြန်မာ-123";
+  const expected = scryptSync(password, "LOYAR-2026", 32).toString("hex");
+  const actualBytes = await scryptJs(
+    new TextEncoder().encode(password),
+    new TextEncoder().encode("LOYAR-2026"),
+    16384, 8, 1, 32
+  );
+  const actual = [...actualBytes].map(x => x.toString(16).padStart(2, "0")).join("");
+  assert.equal(actual, expected);
+});
+
+test("D1 migration creates every table used by Worker persistence", () => {
+  for (const table of ["users","townships","rates","orders","staff","deposits","merchants","merchant_payouts"]) {
+    assert.match(migration, new RegExp("CREATE TABLE IF NOT EXISTS " + table + "\\b"));
+  }
+});
+
+test("admin portal API paths have matching Worker handlers", () => {
+  const paths = [
+    "/api/auth/login", "/api/orders", "/api/townships", "/api/rates",
+    "/api/staff", "/api/admin/staff-ledger", "/api/admin/customer-care"
+  ];
+  for (const path of paths) {
+    assert.ok(admin.includes(path), "Admin UI should use " + path);
+    const route = path.replace("/api", "");
+    assert.ok(worker.includes(path) || worker.includes('p==="' + route + '"') || worker.includes("p===" + JSON.stringify(route)),
+      "Worker should implement " + path);
+  }
+});
+
+test("staff portal calls implemented staff workflow endpoints", () => {
+  for (const path of ["/staff/summary","/staff/deposits","/pickup-groups/assignment","/pickup-groups/confirm"]) {
+    assert.ok(staff.includes(path), "Staff UI should call " + path);
+    assert.ok(worker.includes(path), "Worker should implement " + path);
+  }
+  assert.ok(staff.includes("/orders/") && worker.includes("/assignment"));
+});
