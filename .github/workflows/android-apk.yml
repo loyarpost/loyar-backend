@@ -19,8 +19,21 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
-        run: gradle --no-daemon --stacktrace -p android :app:assembleDebug
+      - name: Build debug APK (retry transient repository errors)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt ${attempt}/3"
+            if gradle --no-daemon --stacktrace -p android :app:assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build failed; waiting 30 seconds before retrying dependency resolution..."
+              sleep 30
+            fi
+          done
+          echo "Gradle build failed after 3 attempts."
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: loyar-staff-debug-apk
