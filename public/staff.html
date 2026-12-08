@@ -42,7 +42,7 @@ function card(o){const pickup=isPickup(o)&&pendingPickup(o),delivery=isDelivery(
 async function pickupAction(groupId,action){try{await api('/pickup-groups/assignment','PATCH',{groupId,action});await refresh()}catch(e){alert(e.message)}}
 async function confirmPickup(groupId){try{await api('/pickup-groups/confirm','PATCH',{groupId});await refresh()}catch(e){alert(e.message)}}
 async function assignment(id,action){try{await api('/orders/'+encodeURIComponent(id)+'/assignment','PATCH',{action});await refresh()}catch(e){alert(e.message)}}
-async function setStatus(id,status){try{const o=orders.find(x=>x.id===id);let data={status};if(status==='Delivered'){const n=prompt('COD ကောက်ခံရရှိငွေ (MMK)',String(o.codAmount||0));if(n===null)return;data.codCollected=Number(n)}await api('/orders/'+encodeURIComponent(id)+'/status','PATCH',data);await refresh()}catch(e){alert(e.message)}}
+async function setStatus(id,status){try{await api('/orders/'+encodeURIComponent(id)+'/status','PATCH',{status});await refresh()}catch(e){alert(e.message)}}
 async function deposit(){try{await api('/staff/deposits','POST',{amount:Number($('depositAmount').value),note:$('depositNote').value});$('depositAmount').value='';$('depositNote').value='';await refresh();alert('ငွေသွင်းတင်ပြပြီးပါပြီ')}catch(e){alert(e.message)}}
 function depositPrompt(){$('depositAmount').scrollIntoView({behavior:'smooth',block:'center'});$('depositAmount').focus()}
 if(localStorage.loirStaffToken)show().catch(()=>logout());
