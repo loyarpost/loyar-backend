@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
         TextView help = new TextView(this); help.setText("ထည့်သွင်းထားသော Cloudflare Worker URL ကို ထည့်ပါ။ ဥပမာ https://your-worker.workers.dev"); help.setTextSize(16); help.setPadding(0,18,0,18); root.addView(help);
         urlInput = new EditText(this); urlInput.setSingleLine(true); urlInput.setInputType(InputType.TYPE_TEXT_VARIATION_URI); urlInput.setHint("https://your-worker.workers.dev"); root.addView(urlInput);
         Button go = new Button(this); go.setText("Staff Portal ဖွင့်မည်"); root.addView(go); go.setOnClickListener(v -> { String url=urlInput.getText().toString().trim().replaceAll("/+$", ""); if (!url.matches("https://[^\\s]+")) { urlInput.setError("HTTPS URL မှန်ကန်စွာ ထည့်ပါ"); return; } prefs.edit().putString("base_url",url).apply(); openPortal(url); });
+        setContentView(root);
     }
 
     private void openPortal(String base) {
