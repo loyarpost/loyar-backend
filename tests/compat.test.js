@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { scrypt as scryptJs } from "scrypt-js";
+import scryptPackage from "scrypt-js";
+const { scrypt: scryptJs } = scryptPackage;
 import { scryptSync } from "node:crypto";
 
 const worker = await readFile(new URL("../src/worker.js", import.meta.url), "utf8");
