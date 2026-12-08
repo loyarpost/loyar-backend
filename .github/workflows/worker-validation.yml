@@ -1,0 +1,19 @@
+name: LOYAR Worker validation
+on:
+  push:
+    branches: [cloudflare-worker-port]
+  pull_request:
+    branches: [cloudflare-worker-port]
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: node --check src/worker.js
+      - run: npm test
