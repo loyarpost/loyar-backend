@@ -77,6 +77,9 @@ export default {
     if (request.method === "OPTIONS") return json({}, 204);
     const url = new URL(request.url);
     if (url.pathname === "/health") return json({ ok: true, service: "loyar-worker", database: Boolean(env.DB) });
+    if (request.method === "GET" && ["/", "/admin.html"].includes(url.pathname) && env.ASSETS) {
+      return env.ASSETS.fetch(new Request(new URL("/admin.html", request.url), request));
+    }
     if (!env.DB) return json({ error: "D1 binding DB is not configured" }, 503);
     if (request.method === "GET" && url.pathname.startsWith("/api/public/")) {
       try { return await publicData(request, env); }
