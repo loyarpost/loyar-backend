@@ -1,95 +1,60 @@
-/**
- * LOYAR Cloudflare Worker migration foundation.
- *
- * IMPORTANT: This is not yet a production replacement for server.js.
- * It provides the Fetch entry point, D1 persistence primitives, health route,
- * and public read endpoints. Protected/admin/staff route parity is pending.
- */
+import { scrypt } from "scrypt-js";
+
 const TABLES = {
-  users: "users", townships: "townships", rates: "rates",
-  orders: "orders", staff: "staff", deposits: "deposits",
-  merchants: "merchants", merchantPayouts: "merchant_payouts"
+  users:"users", townships:"townships", rates:"rates", orders:"orders",
+  staff:"staff", deposits:"deposits", merchants:"merchants", merchantPayouts:"merchant_payouts"
 };
-
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "access-control-allow-origin": "*",
-      "access-control-allow-headers": "content-type,authorization",
-      "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS"
-    }
-  });
+const ST={CREATE:"Order Create",TO_ASSIGN:"To Assign",PICKING_UP:"သွားယူနေပါပြီ",PICKED_UP:"ပေးပို့သူထံမှ ယူပြီးပါပြီ",DELIVERING:"လက်ခံသူထံ ပို့နေပါပြီ",DELIVERED:"လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ"};
+const ALL_STATUSES=["Order Create","To Assign","သွားယူနေပါပြီ","ပေးပို့သူထံမှ ယူပြီးပါပြီ","To Ship","လက်ခံသူထံ ပို့နေပါပြီ","Ship","လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ","Delivered","Return","Cancel"];
+const seed={users:[],townships:[],rates:[],orders:[],staff:[],deposits:[],merchants:[],merchantPayouts:[]};
+const enc=new TextEncoder();
+function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","access-control-allow-origin":"*","access-control-allow-headers":"content-type,authorization","access-control-allow-methods":"GET,POST,PATCH,DELETE,OPTIONS"}});}
+function parse(row){try{return JSON.parse(row.data)}catch{return null}}
+async function all(db,table){const r=await db.prepare("SELECT data FROM "+TABLES[table]).all();return(r.results||[]).map(parse).filter(Boolean)}
+function rowId(table,x){return table==="merchants"?String(x.key):String(x.id)}
+async function put(db,table,x){
+ const id=rowId(table,x), data=JSON.stringify(x);
+ if(table==="orders") await db.prepare("INSERT INTO orders(id,tracking,data) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET tracking=excluded.tracking,data=excluded.data").bind(id,x.tracking||null,data).run();
+ else if(table==="staff") await db.prepare("INSERT INTO staff(id,username,data) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,data=excluded.data").bind(id,x.username||null,data).run();
+ else if(table==="deposits") await db.prepare("INSERT INTO deposits(id,staff_id,data) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET staff_id=excluded.staff_id,data=excluded.data").bind(id,x.staffId||null,data).run();
+ else if(table==="merchants") await db.prepare("INSERT INTO merchants(id,merchant_key,data) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET merchant_key=excluded.merchant_key,data=excluded.data").bind(id,x.key,data).run();
+ else if(table==="merchantPayouts") await db.prepare("INSERT INTO merchant_payouts(id,merchant_key,data) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET merchant_key=excluded.merchant_key,data=excluded.data").bind(id,x.merchantKey||null,data).run();
+ else await db.prepare("INSERT INTO "+TABLES[table]+"(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data").bind(id,data).run();
 }
-function parse(row) {
-  try { return JSON.parse(row.data); } catch { return null; }
-}
-async function all(db, table) {
-  const rows = await db.prepare("SELECT data FROM " + TABLES[table]).all();
-  return (rows.results || []).map(parse).filter(Boolean);
-}
-async function put(db, table, item) {
-  const id = String(item.id);
-  if (table === "orders") {
-    await db.prepare("INSERT INTO orders(id, tracking, data) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET tracking=excluded.tracking, data=excluded.data")
-      .bind(id, item.tracking || null, JSON.stringify(item)).run();
-  } else if (table === "staff") {
-    await db.prepare("INSERT INTO staff(id, username, data) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET username=excluded.username, data=excluded.data")
-      .bind(id, item.username || null, JSON.stringify(item)).run();
-  } else if (table === "deposits") {
-    await db.prepare("INSERT INTO deposits(id, staff_id, data) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET staff_id=excluded.staff_id, data=excluded.data")
-      .bind(id, item.staffId || null, JSON.stringify(item)).run();
-  } else if (table === "merchants") {
-    await db.prepare("INSERT INTO merchants(id, merchant_key, data) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET merchant_key=excluded.merchant_key, data=excluded.data")
-      .bind(id, item.key || null, JSON.stringify(item)).run();
-  } else if (table === "merchantPayouts") {
-    await db.prepare("INSERT INTO merchant_payouts(id, merchant_key, data) VALUES(?, ?, ?) ON CONFLICT(id) DO UPDATE SET merchant_key=excluded.merchant_key, data=excluded.data")
-      .bind(id, item.merchantKey || null, JSON.stringify(item)).run();
-  } else {
-    await db.prepare("INSERT INTO " + TABLES[table] + "(id, data) VALUES(?, ?) ON CONFLICT(id) DO UPDATE SET data=excluded.data")
-      .bind(id, JSON.stringify(item)).run();
-  }
-}
-async function publicData(request, env) {
-  const url = new URL(request.url);
-  if (url.pathname === "/api/public/townships") {
-    const [townships, rates] = await Promise.all([all(env.DB, "townships"), all(env.DB, "rates")]);
-    return json({
-      pickup: townships.filter(x => x.type === "pickup" && x.active),
-      delivery: townships.filter(x => x.type === "delivery" && x.active),
-      rates
-    });
-  }
-  if (url.pathname === "/api/public/track") {
-    const code = url.searchParams.get("code");
-    const row = await env.DB.prepare("SELECT data FROM orders WHERE tracking = ?").bind(code).first();
-    const order = row ? parse(row) : null;
-    return order
-      ? json({ tracking: order.tracking, status: order.status, history: order.history })
-      : json({ error: "Tracking number not found" }, 404);
-  }
-  return json({ error: "API route not found" }, 404);
-}
-
-export default {
-  async fetch(request, env) {
-    if (request.method === "OPTIONS") return json({}, 204);
-    const url = new URL(request.url);
-    if (url.pathname === "/health") return json({ ok: true, service: "loyar-worker", database: Boolean(env.DB) });
-    if (request.method === "GET" && ["/", "/admin.html"].includes(url.pathname) && env.ASSETS) {
-      return env.ASSETS.fetch(new Request(new URL("/admin.html", request.url), request));
-    }
-    if (!env.DB) return json({ error: "D1 binding DB is not configured" }, 503);
-    if (request.method === "GET" && url.pathname.startsWith("/api/public/")) {
-      try { return await publicData(request, env); }
-      catch (error) { return json({ error: "Database error", detail: error.message }, 500); }
-    }
-    return json({
-      error: "This Cloudflare migration is incomplete; protected API routes have not been ported yet.",
-      path: url.pathname
-    }, 501);
-  }
-};
-
-export { all, put };
+async function saveState(db,d){for(const t of Object.keys(TABLES)){const old=await all(db,t), next=d[t]||[], keep=new Set(next.map(x=>rowId(t,x)));for(const x of old)if(!keep.has(rowId(t,x)))await db.prepare("DELETE FROM "+TABLES[t]+" WHERE id=?").bind(rowId(t,x)).run();for(const x of next)await put(db,t,x)}}
+async function loadState(db){const pairs=await Promise.all(Object.keys(TABLES).map(async t=>[t,await all(db,t)]));return Object.assign({},seed,Object.fromEntries(pairs))}
+async function sign(payload,secret){const body=btoa(String.fromCharCode(...enc.encode(JSON.stringify({...payload,exp:Date.now()+43200000})))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const sig=new Uint8Array(await crypto.subtle.sign("HMAC",key,enc.encode(body)));const s=btoa(String.fromCharCode(...sig)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");return body+"."+s}
+async function verify(request,secret){try{const [body,sig,...rest]=(request.headers.get("authorization")||"").replace(/^Bearer /,"").split(".");if(!body||!sig||rest.length)return null;const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["verify"]);const raw=Uint8Array.from(atob(sig.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-sig.length%4)%4)),c=>c.charCodeAt(0));if(!await crypto.subtle.verify("HMAC",key,raw,enc.encode(body)))return null;const p=JSON.parse(atob(body.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-body.length%4)%4)));return p.exp>Date.now()&&["admin","staff"].includes(p.role)?p:null}catch{return null}}
+async function hash(password){const out=await scrypt(enc.encode(String(password)) ,enc.encode("LOYAR-2026"),16384,8,1,32);return [...out].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function picked(s){return [ST.PICKED_UP,"To Ship",ST.DELIVERING,"Ship",ST.DELIVERED,"Delivered"].includes(s)}
+function delivered(s){return s===ST.DELIVERED||s==="Delivered"}
+function staffMoney(d,id){const a=d.orders.filter(o=>o.assignedStaffId===id),p=d.orders.filter(o=>o.pickupAssignedStaffId===id);const receiver=a.reduce((n,o)=>n+Number(o.codCollected||0),0),sender=p.reduce((n,o)=>n+Number(o.deliveryFeePaidBySender&&(o.pickupConfirmedAt||picked(o.status))?o.deliveryFee||0:0),0),received=d.deposits.filter(x=>x.staffId===id&&x.status==="received").reduce((n,x)=>n+Number(x.amount||0),0);return{receiverCollected:receiver,senderCollected:sender,collected:receiver+sender,received,balance:Math.max(0,receiver+sender-received)}}
+async function body(req){const t=await req.text();if(t.length>2e6)throw Error("Body too large");return t?JSON.parse(t):{}}
+export default {async fetch(request,env){
+ if(request.method==="OPTIONS")return json({},204);
+ const u=new URL(request.url),p=u.pathname;
+ if(p==="/health")return json({ok:true,service:"loyar-worker",database:!!env.DB});
+ if(request.method==="GET"&&["/","/admin.html"].includes(p)&&env.ASSETS)return env.ASSETS.fetch(new Request(new URL("/admin.html",request.url),request));
+ if(request.method==="GET"&&p==="/staff.html"&&env.ASSETS)return env.ASSETS.fetch(new Request(new URL("/staff.html",request.url),request));
+ if(!env.DB)return json({error:"D1 binding DB is not configured"},503);
+ const secret=env.TOKEN_SECRET||"CHANGE_THIS_LONG_RANDOM_SECRET_BEFORE_DEPLOYMENT";
+ if(request.method==="POST"&&p==="/api/auth/login"){const b=await body(request);if(b.role==="admin"&&b.username===(env.ADMIN_USER||"admin")&&b.password===(env.ADMIN_PASS||"ChangeMe!2026"))return json({token:await sign({role:"admin",name:"Administrator"},secret)});const d=await loadState(env.DB),s=d.staff.find(x=>x.username===b.username&&x.passwordHash===await hash(b.password||""));if(s&&s.active!==false&&b.role==="staff")return json({token:await sign({role:"staff",id:s.id,name:s.name},secret)});return json({error:"အသုံးပြုသူအမည် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်"},401)}
+ if(request.method==="GET"&&p==="/api/public/townships"){const d=await loadState(env.DB);return json({pickup:d.townships.filter(x=>x.type==="pickup"&&x.active),delivery:d.townships.filter(x=>x.type==="delivery"&&x.active),rates:d.rates})}
+ if(request.method==="GET"&&p==="/api/public/track"){const row=await env.DB.prepare("SELECT data FROM orders WHERE tracking=?").bind(u.searchParams.get("code")).first(),o=row?parse(row):null;return o?json({tracking:o.tracking,status:o.status,history:o.history}):json({error:"Tracking number not found"},404)}
+ const who=await verify(request,secret);if(!who)return json({error:"Login ပြန်ဝင်ရန် လိုအပ်ပါသည်"},401);
+ const d=await loadState(env.DB);let m,b;
+ const admin=()=>who.role==="admin";
+ if(p==="/api/townships"&&request.method==="GET")return json(d.townships);
+ if(p==="/api/townships"&&request.method==="POST"){if(!admin())return json({error:"Admin only"},403);b=await body(request);if(!b.name||!["pickup","delivery"].includes(b.type))return json({error:"name and type required"},400);const x={id:crypto.randomUUID(),name:b.name.trim(),type:b.type,active:true};d.townships.push(x);await saveState(env.DB,d);return json(x,201)}
+ if((m=p.match(/^\/api\/townships\/([^/]+)$/))){if(!admin())return json({error:"Admin only"},403);const x=d.townships.find(x=>x.id===m[1]);if(request.method==="PATCH"){if(!x)return json({error:"Not found"},404);Object.assign(x,await body(request));await saveState(env.DB,d);return json(x)}if(request.method==="DELETE"){d.townships=d.townships.filter(x=>x.id!==m[1]);await saveState(env.DB,d);return json({ok:true})}}
+ if(p==="/api/rates"&&request.method==="GET")return json(d.rates);
+ if(p==="/api/staff"&&request.method==="GET"){if(!admin())return json({error:"Admin only"},403);return json(d.staff.map(({passwordHash,...x})=>x))}
+ if(p==="/api/staff"&&request.method==="POST"){if(!admin())return json({error:"Admin only"},403);b=await body(request);if(!b.name||!b.username||!b.password)return json({error:"name, username, password required"},400);if(d.staff.some(x=>x.username===b.username))return json({error:"Username exists"},409);const x={id:crypto.randomUUID(),name:b.name,username:b.username,passwordHash:await hash(b.password),active:true,createdAt:new Date().toISOString()};d.staff.push(x);await saveState(env.DB,d);const{passwordHash,...out}=x;return json(out,201)}
+ if(p==="/api/orders"&&request.method==="GET"){const a=admin()?d.orders:d.orders.filter(x=>x.assignedStaffId===who.id||x.pickupAssignedStaffId===who.id);return json(a)}
+ if(p==="/api/orders"&&request.method==="POST"){b=await body(request);if(!admin()&&b.kind!=="pickup")return json({error:"Staff may submit pickup requests only"},403);const now=new Date().toISOString(),status=!admin()?ST.TO_ASSIGN:ST.CREATE,x={...b,id:crypto.randomUUID(),tracking:"LYR"+Date.now().toString().slice(-9)+crypto.randomInt(10,99),createdAt:now,status,history:[{status,at:now,by:who.name}],assignedStaffId:null,assignedStaffName:null,codAmount:Number(b.codAmount||0),deliveryFee:Number(b.deliveryFee||0),deliveryFeePaidBySender:!!b.deliveryFeePaidBySender,codCollected:0,codPaid:false};d.orders.unshift(x);await saveState(env.DB,d);return json(x,201)}
+ if((m=p.match(/^\/api\/orders\/([^/]+)$/))&&request.method==="PATCH"){const o=d.orders.find(x=>x.id===m[1]);if(!o)return json({error:"Order not found"},404);if(!admin()&&o.assignedStaffId!==who.id)return json({error:"သင့်ထံ Assign ချထားသော အော်ဒါ မဟုတ်ပါ"},403);b=await body(request);for(const k of ["receiver","receiverPhone","deliveryTownship","deliveryTownshipId","deliveryArea","deliveryAddress","addressText","codAmount","deliveryFee","deliveryFeePaidBySender"])if(b[k]!==undefined)o[k]=["codAmount","deliveryFee"].includes(k)?Math.max(0,Number(b[k]||0)):k==="deliveryFeePaidBySender"?!!b[k]:String(b[k]??"");if(b.status!==undefined){if(!admin())return json({error:"Only admin may edit status here"},403);if(!ALL_STATUSES.includes(b.status))return json({error:"Invalid status"},400);if(o.status!==b.status){o.status=b.status;if(delivered(b.status))o.deliveredAt=new Date().toISOString();o.history=o.history||[];o.history.push({status:b.status,at:new Date().toISOString(),by:who.name})}}o.updatedAt=new Date().toISOString();await saveState(env.DB,d);return json(o)}
+ if(p==="/api/staff/summary"&&request.method==="GET"){if(admin())return json({error:"Staff only"},403);const today=new Date().toISOString().slice(0,10),mine=d.orders.filter(x=>x.assignedStaffId===who.id),pickup=d.orders.filter(x=>x.pickupAssignedStaffId===who.id),done=mine.filter(x=>delivered(x.status)&&String(x.deliveredAt||x.updatedAt||x.createdAt).slice(0,10)===today),money=staffMoney(d,who.id);return json({today,total:mine.length,pickupWays:pickup.length,pickupGroups:[...new Set(pickup.map(x=>x.groupId).filter(Boolean))].length,accepted:mine.filter(x=>x.assignmentStatus==="accepted").length,pending:mine.filter(x=>x.assignmentStatus!=="accepted").length,toShip:mine.filter(x=>[ST.PICKED_UP,"To Ship"].includes(x.status)).length,ship:mine.filter(x=>[ST.DELIVERING,"Ship"].includes(x.status)).length,delivered:done.length,cancelled:mine.filter(x=>x.status==="Cancel").length,returned:mine.filter(x=>x.status==="Return").length,codCollected:money.collected,deposited:money.received,balance:money.balance})}
+ if(p==="/api/staff/deposits"&&request.method==="GET"){if(admin())return json({error:"Staff only"},403);return json(d.deposits.filter(x=>x.staffId===who.id))}
+ if(p==="/api/staff/deposits"&&request.method==="POST"){if(admin())return json({error:"Staff only"},403);b=await body(request);const amount=Number(b.amount);if(!Number.isFinite(amount)||amount<=0)return json({error:"မှန်ကန်သော ငွေပမာဏ ထည့်သွင်းပါ"},400);const x={id:crypto.randomUUID(),staffId:who.id,staffName:who.name,amount,date:new Date().toISOString().slice(0,10),at:new Date().toISOString(),note:String(b.note||"")};d.deposits.push(x);await saveState(env.DB,d);return json(x,201)}
+ return json({error:"API route migration still in progress",path:p},501);
+}};
