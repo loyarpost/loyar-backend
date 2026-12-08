@@ -156,6 +156,7 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 <span id="createMsg" class="muted"></span>
 </div>
 
+<p id="createOrderNotice" class="muted small" role="status" aria-live="polite"></p>
 <hr style="border:0;border-top:1px solid #edf0f5;margin:22px 0">
 
 <h2>All Orders · Pickup / Delivery Assign (တစ် Way ချင်းစီ)</h2>
@@ -631,7 +632,9 @@ async function createOrder(){
    const payload={kind:'delivery',groupId,wayNumber:i,wayCount:quantity,sender:$('oSender').value.trim(),senderPhone:$('oSenderPhone').value.trim(),pickupTownship:pickupTown.name,pickupTownshipId:pickupTown.id,pickupArea:$('oPickupArea').value.trim(),pickupAddress:$('oPickupAddress').value.trim(),receiver:isSingle?$('oReceiver').value.trim():'',receiverPhone:isSingle?$('oReceiverPhone').value.trim():'',deliveryTownship:isSingle?(firstTown?.name||''):'',deliveryTownshipId:isSingle?(firstTown?.id||''):'',deliveryArea:isSingle?$('oDeliveryArea').value.trim():'',deliveryAddress:isSingle?$('oDeliveryAddress').value.trim():'',addressText:isSingle?$('oDeliveryAddress').value.trim():'',quantity:1,weightKg:weight,goodsValue:Number($('oValue').value||0),goodsType:$('oGoods').value,codAmount:isSingle?Number($('oCod').value||0):0,deliveryFee:isSingle?fee:0,deliveryFeePaidBySender:false,remark:$('oRemark').value.trim()};
    made.push(await api('/orders','POST',payload));
   }
-  $('createMsg').textContent=`Created ${made.length} Way(s). Tracking: ${made.map(x=>x.tracking).join(', ')}`;
+  $('createOrderNotice').textContent=`အော်ဒါတင်ပြီးပါပြီ။ ${made.length} Way(s) · Tracking: ${made.map(x=>x.tracking).join(', ')}`;
+  $('createMsg').textContent='';
+  toggleCreateForm(false);
   await loadOrders();
   ['oSender','oSenderPhone','oPickupArea','oPickupAddress','oReceiver','oReceiverPhone','oDeliveryArea','oDeliveryAddress','oRemark'].forEach(id=>$(id).value='');
   $('oQty').value='1';$('oWeight').value='1';$('oValue').value='0';$('oCod').value='0';$('oFee').value='';toggleWayFields();
