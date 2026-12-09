@@ -130,21 +130,38 @@ class MainActivity : ComponentActivity() {
 
 private fun request(method:String,path:String,body:JSONObject?=null,token:String=""):Any {
  val conn=URL(API+path).openConnection() as HttpURLConnection
- conn.requestMethod=method
- conn.connectTimeout=15000
- conn.readTimeout=20000
- conn.setRequestProperty("Accept","application/json")
- if(token.isNotBlank()) conn.setRequestProperty("Authorization","Bearer "+token)
- if(body!=null) {
-  conn.doOutput=true
-  conn.setRequestProperty("Content-Type","application/json; charset=utf-8")
-  conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+ try {
+  conn.requestMethod=method
+  conn.connectTimeout=20000
+  conn.readTimeout=25000
+  conn.instanceFollowRedirects=true
+  conn.useCaches=false
+  conn.setRequestProperty("Accept","application/json")
+  conn.setRequestProperty("User-Agent","LOYAR-STAFF-Android/1.0")
+  conn.setRequestProperty("Connection","close")
+  if(token.isNotBlank()) conn.setRequestProperty("Authorization","Bearer "+token)
+  if(body!=null) {
+   val bytes=body.toString().toByteArray(Charsets.UTF_8)
+   conn.doOutput=true
+   conn.setRequestProperty("Content-Type","application/json; charset=utf-8")
+   conn.setFixedLengthStreamingMode(bytes.size)
+   conn.outputStream.use { it.write(bytes); it.flush() }
+  }
+  val code=conn.responseCode
+  val stream=if(code in 200..299) conn.inputStream else conn.errorStream
+  val responseText=stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "{}"
+  val parsed:Any=try { JSONObject(responseText) } catch(_:Exception) { try { JSONArray(responseText) } catch(_:Exception) { JSONObject() } }
+  if(code !in 200..299) {
+   val error=(parsed as? JSONObject)?.optString("error")?.takeIf { it.isNotBlank() }
+   throw Exception(error ?: "Server error ($code): "+responseText.take(180))
+  }
+  return parsed
+ } catch(e:Exception) {
+  if(e is java.net.SocketException) {
+   throw Exception("Server connection reset. Please retry; network request failed: "+(e.message ?: "socket error"))
+  }
+  throw e
+ } finally {
+  conn.disconnect()
  }
- val code=conn.responseCode
- val stream=if(code in 200..299) conn.inputStream else conn.errorStream
- val text=stream?.bufferedReader()?.use { it.readText() } ?: "{}"
- conn.disconnect()
- val parsed:Any=try { JSONObject(text) } catch(_:Exception) { try { JSONArray(text) } catch(_:Exception) { JSONObject() } }
- if(code !in 200..299) throw Exception((parsed as? JSONObject)?.optString("error") ?: "Server error ("+code+")")
- return parsed
 }
