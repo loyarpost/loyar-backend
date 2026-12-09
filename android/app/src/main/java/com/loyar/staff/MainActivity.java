@@ -11,7 +11,7 @@ import android.view.View;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
-    private static final String STAFF_URL = "https://loyar-backend.loyarpost.workers.dev/staff";
+    private static final String STAFF_URL = "https://loyar-backend.loyarpost.workers.dev/staff.html";
     private WebView web;
 
     @Override
