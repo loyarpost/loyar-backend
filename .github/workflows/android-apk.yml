@@ -7,6 +7,8 @@ on:
     branches: [cloudflare-worker-port]
     paths: ['android/**', '.github/workflows/android-apk.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,23 +21,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK (retry transient repository errors)
+      - name: Build debug APK
+        run: gradle --no-daemon --stacktrace -p android :app:assembleDebug
+      - name: Verify APK output
         shell: bash
         run: |
-          for attempt in 1 2 3; do
-            echo "Gradle build attempt ${attempt}/3"
-            if gradle --no-daemon --stacktrace -p android :app:assembleDebug; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Build failed; waiting 30 seconds before retrying dependency resolution..."
-              sleep 30
-            fi
-          done
-          echo "Gradle build failed after 3 attempts."
-          exit 1
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          file android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: loyar-staff-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish one-file APK download
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: staff-apk-v${{ github.run_number }}
+          name: LOYAR Staff APK build ${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: false
+          files: android/app/build/outputs/apk/debug/app-debug.apk
