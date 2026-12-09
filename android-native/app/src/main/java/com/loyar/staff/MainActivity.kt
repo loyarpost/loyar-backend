@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         FilterChip(selected=tab=="orders",onClick={tab="orders"},label={Text("Orders")})
         FilterChip(selected=tab=="money",onClick={tab="money"},label={Text("ငွေစာရင်း")})
-        TextButton(onClick={loadData}) { Text("Refresh") }
+        TextButton(onClick={ loadData() }) { Text("Refresh") }
        }
        if(message.isNotBlank()) Text(message,color=Color.Red)
        if(tab=="money") {
