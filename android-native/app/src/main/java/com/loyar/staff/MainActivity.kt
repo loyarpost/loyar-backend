@@ -70,8 +70,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val uri = request.url
-                return uri.scheme != "https" || uri.host != "loyar-backend.loyarpost.workers.dev"
+                // Keep HTTPS redirects and Cloudflare challenge resources inside WebView.
+                return request.url.scheme != "https"
             }
         }
         setContentView(webView)
