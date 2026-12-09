@@ -16,3 +16,9 @@ jobs:
       - run: npm install
       - run: node --check src/worker.js
       - run: npm test
+
+      - name: Smoke test live LOYAR Worker
+        run: |
+          curl --fail --show-error --silent https://loyar-backend.loyarpost.workers.dev/health
+          curl --fail --show-error --silent https://loyar-backend.loyarpost.workers.dev/staff.html | grep -q 'LOYAR'
+          curl --fail --show-error --silent https://loyar-backend.loyarpost.workers.dev/loyar-logo.svg | grep -q '<svg'
