@@ -137,15 +137,13 @@ private fun request(method:String,path:String,body:JSONObject?=null,token:String
   conn.instanceFollowRedirects=true
   conn.useCaches=false
   conn.setRequestProperty("Accept","application/json")
-  conn.setRequestProperty("User-Agent","LOYAR-STAFF-Android/1.0")
-  conn.setRequestProperty("Connection","close")
+  conn.setRequestProperty("Accept-Encoding","identity")
   if(token.isNotBlank()) conn.setRequestProperty("Authorization","Bearer "+token)
   if(body!=null) {
    val bytes=body.toString().toByteArray(Charsets.UTF_8)
    conn.doOutput=true
    conn.setRequestProperty("Content-Type","application/json; charset=utf-8")
-   conn.setFixedLengthStreamingMode(bytes.size)
-   conn.outputStream.use { it.write(bytes); it.flush() }
+   conn.outputStream.buffered().use { it.write(bytes); it.flush() }
   }
   val code=conn.responseCode
   val stream=if(code in 200..299) conn.inputStream else conn.errorStream
