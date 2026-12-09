@@ -21,7 +21,7 @@ jobs:
         run: |
           curl --fail --show-error https://loyar-backend.loyarpost.workers.dev/health
           echo "STAFF PAGE:"
-          curl -sS -D /tmp/staff-headers -o /tmp/staff-body -w "HTTP %{http_code} content-type %{content_type} size %{size_download}\\n" https://loyar-backend.loyarpost.workers.dev/staff.html
+          curl -L -sS -D /tmp/staff-headers -o /tmp/staff-body -w "HTTP %{http_code} content-type %{content_type} size %{size_download}\\n" https://loyar-backend.loyarpost.workers.dev/staff
           cat /tmp/staff-headers
           head -c 300 /tmp/staff-body
           echo
