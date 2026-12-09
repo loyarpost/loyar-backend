@@ -3,6 +3,8 @@ package com.loyar.staff
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.webkit.*
 import androidx.activity.ComponentActivity
@@ -17,10 +19,15 @@ class MainActivity : ComponentActivity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
         val webView = WebView(this)
+        var retryCount = 0
+        val mainHandler = Handler(Looper.getMainLooper())
         webView.setBackgroundColor(android.graphics.Color.rgb(250, 248, 245))
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
+            databaseEnabled = true
+            cacheMode = WebSettings.LOAD_DEFAULT
+            userAgentString = userAgentString + " LOYAR-STAFF/1.0 (Android)"
             loadsImagesAutomatically = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             allowFileAccess = true
@@ -28,13 +35,24 @@ class MainActivity : ComponentActivity() {
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
         }
-        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            setAcceptThirdPartyCookies(webView, true)
+        }
         webView.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                super.onReceivedError(view, request, error)
+                if (request.isForMainFrame && retryCount < 2) {
+                    retryCount++
+                    mainHandler.postDelayed({ view.loadUrl("https://loyar-backend.loyarpost.workers.dev/staff") }, 1800L * retryCount)
+                }
+            }
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
             }
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
+                retryCount = 0
                 if (url?.startsWith("https://loyar-backend.loyarpost.workers.dev/staff") == true) {
                     val js = """
                       (function(){
