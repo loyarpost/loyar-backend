@@ -1,0 +1,13 @@
+{
+  "appId": "com.loyar.delivery.staff",
+  "appName": "LOYAR Delivery Staff",
+  "webDir": "www",
+  "server": {
+    "url": "https://loyar-backend.loyarpost.workers.dev/staff",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
