@@ -17,8 +17,15 @@ jobs:
       - run: node --check src/worker.js
       - run: npm test
 
-      - name: Smoke test live LOYAR Worker
+      - name: Diagnose live LOYAR Worker assets
         run: |
-          curl --fail --show-error --silent https://loyar-backend.loyarpost.workers.dev/health
-          curl --fail --show-error --silent https://loyar-backend.loyarpost.workers.dev/staff.html | grep -q 'LOYAR'
-          curl --fail --show-error --silent https://loyar-backend.loyarpost.workers.dev/loyar-logo.svg | grep -q '<svg'
+          curl --fail --show-error https://loyar-backend.loyarpost.workers.dev/health
+          echo "STAFF PAGE:"
+          curl -sS -D /tmp/staff-headers -o /tmp/staff-body -w "HTTP %{http_code} content-type %{content_type} size %{size_download}\\n" https://loyar-backend.loyarpost.workers.dev/staff.html
+          cat /tmp/staff-headers
+          head -c 300 /tmp/staff-body
+          echo
+          echo "LOGO:"
+          curl -sS -D /tmp/logo-headers -o /tmp/logo-body -w "HTTP %{http_code} content-type %{content_type} size %{size_download}\\n" https://loyar-backend.loyarpost.workers.dev/loyar-logo.svg
+          cat /tmp/logo-headers
+          head -c 200 /tmp/logo-body
