@@ -468,10 +468,7 @@ function renderTown(){
  </tr></thead><tbody>${rows||'<tr><td colspan="9">မြို့နယ် မရှိသေးပါ။</td></tr>'}</tbody></table>`;
  $('townPagination').innerHTML=renderRouteListPagination('town',total,townListPage,pages,showAllTowns);
 
- const p=T.filter(x=>x.type==='pickup'&&x.active);
- const d=T.filter(x=>x.type==='delivery'&&x.active);
- $('rateFrom').innerHTML=p.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join('');
- $('rateTo').innerHTML=d.map(x=>`<option value="${x.id}">${escapeHtml(x.name)}</option>`).join('');
+
 }
 function routeWayStats(rate){
  const fromName=String(T.find(x=>String(x.id)===String(rate.pickupId))?.name||'').trim().toLowerCase();
@@ -497,7 +494,6 @@ function renderRates(){
   return `<tr><td><strong>${escapeHtml(g.name||Number(g.amount||0).toLocaleString()+' MMK')}</strong><div class="muted">${Number(g.amount||0).toLocaleString()} MMK · ပထမ ${Number(g.baseKg||3)} Kg · အပို Kg ${Number(g.extraKgFee||0).toLocaleString()} MMK</div></td><td>${towns.map(escapeHtml).join('၊ ')||'-'}</td><td><button type="button" class="secondary" onclick="editRateGroup('${g.id}')">ပြင်မည်</button></td></tr>`;
  }).join('');
  $('rateList').innerHTML=`<div class="table-wrap" style="overflow-x:auto"><table style="min-width:650px;width:100%"><thead><tr><th>အုပ်စု / ဈေးနှုန်း</th><th>ပါဝင်သောမြို့နယ်များ</th><th>လုပ်ဆောင်ချက်</th></tr></thead><tbody>${rows||'<tr><td colspan="3">ဈေးနှုန်းအုပ်စု မရှိသေးပါ။</td></tr>'}</tbody></table></div>`;
- $('ratePagination').innerHTML='';
 }
 let editingRateGroupId='';
 function fillGroupTownships(selected=[]){
