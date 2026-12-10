@@ -199,7 +199,7 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 <input id="groupName" placeholder="အုပ်စုအမည် (ဥပမာ 3000 ကျပ်အုပ်စု)">
 <input id="groupAmount" type="number" min="0" placeholder="အခြေခံပို့ခ (MMK)">
 <input id="groupBaseKg" type="number" min="0.1" step="0.1" value="3" placeholder="အခြေခံ Kg">
-<input id="groupExtraKgFee" type="number" min="0" value="500" placeholder="ကျော်လွန် Kg တစ်ခုအတွက် အပိုကြေး">
+<input id="groupExtraKgFee" type="number" min="0" placeholder="ကျော်လွန် Kg တစ်ခုအတွက် အပိုကြေး">
 </div>
 <div class="row">
 <label>ဒီအုပ်စုထဲ ထည့်မည့်မြို့နယ်များ (Ctrl ကိုနှိပ်ပြီး အများကြီးရွေးနိုင်သည်)<br>
@@ -510,7 +510,7 @@ function fillGroupTownships(selected=[]){
 function resetRateGroupForm(){
  editingRateGroupId='';
  ['groupName','groupAmount','groupExtraKgFee'].forEach(id=>$(id).value='');
- $('groupBaseKg').value='3';$('groupExtraKgFee').value='500';
+ $('groupBaseKg').value='3';$('groupExtraKgFee').value='';
  fillGroupTownships();$('groupMsg').textContent='';
 }
 function editRateGroup(id){
