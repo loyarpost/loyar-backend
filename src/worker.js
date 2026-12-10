@@ -49,7 +49,7 @@ export default {async fetch(request,env){
  const d=await loadState(env.DB);let m,b;
  const admin=()=>who.role==="admin";
  if(p==="/api/townships"&&request.method==="GET")return json(d.townships);
- if(p==="/api/townships"&&request.method==="POST"){if(!admin())return json({error:"Admin only"},403);b=await body(request);if(!b.name||!["pickup","delivery"].includes(b.type))return json({error:"name and type required"},400);const x={id:crypto.randomUUID(),name:b.name.trim(),type:b.type,active:true};d.townships.push(x);await saveState(env.DB,d);return json(x,201)}
+ if(p==="/api/townships"&&request.method==="POST"){if(!admin())return json({error:"Admin only"},403);b=await body(request);if(!b.name||!["pickup","delivery"].includes(b.type))return json({error:"name and type required"},400);const x={id:crypto.randomUUID(),name:b.name.trim(),type:b.type,active:true};await put(env.DB,"townships",x);return json(x,201)}
  if((m=p.match(/^\/api\/townships\/([^/]+)$/))){if(!admin())return json({error:"Admin only"},403);const x=d.townships.find(x=>x.id===m[1]);if(request.method==="PATCH"){if(!x)return json({error:"Not found"},404);Object.assign(x,await body(request));await saveState(env.DB,d);return json(x)}if(request.method==="DELETE"){d.townships=d.townships.filter(x=>x.id!==m[1]);await saveState(env.DB,d);return json({ok:true})}}
  if(p==="/api/rate-groups"&&request.method==="POST"){
   if(!admin())return json({error:"Admin only"},403);
