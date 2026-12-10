@@ -67,7 +67,6 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 <body>
 <header>
 <b>LOYAR · Admin Dashboard</b>
-<a href="/price-calculator.html" style="color:white;margin-left:auto;margin-right:14px">ပို့ခတွက်ရန် ↗</a>
 <a href="/staff.html" style="color:white;margin-left:14px;margin-right:14px">Delivery Staff Portal ↗</a>
 <button id="logout" class="secondary hidden" onclick="logout()">Log out</button>
 </header>
@@ -88,6 +87,7 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 <button onclick="tab('routes',this)">Townships & Rates</button>
 <button onclick="tab('staff',this)">Delivery Staff</button>
 <button onclick="tab('care',this);loadCustomerCare()">Customer Care</button>
+<button onclick="tab('priceCalc',this);fillPriceCalculator()">ပို့ခတွက်ရန်</button>
 </div>
 
 <div id="orders" class="card">
@@ -212,6 +212,18 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 <span id="groupMsg" class="small" role="status" aria-live="polite"></span>
 </div>
 <div id="rateList"></div>
+</div>
+
+<div id="priceCalc" class="card hidden">
+<h2>ပို့ခတွက်ရန် · Delivery Price Calculator</h2>
+<p class="muted small">မြို့နယ်နှစ်ခု၏ သတ်မှတ်ထားသော Price Group များအနက် ဈေးအမြင့်ဆုံးအုပ်စု၏ ပို့ခကို အသုံးပြုပြီး အပို Kg ကြေးကို တွက်ချက်ပေးပါမည်။</p>
+<div class="row">
+<label style="flex:1;min-width:220px">လာယူမည့် မြို့နယ်<br><select id="calcPickupTown" style="width:100%"></select></label>
+<label style="flex:1;min-width:220px">ပို့ဆောင်မည့် မြို့နယ်<br><select id="calcDeliveryTown" style="width:100%"></select></label>
+<label style="flex:1;min-width:160px">အလေးချိန် (Kg)<br><input id="calcWeight" type="number" min="0.1" step="0.1" value="1" style="width:100%"></label>
+</div>
+<button type="button" onclick="calculateAdminPrice()">ပို့ခတွက်မည်</button>
+<div id="calcPriceResult" class="card hidden" style="margin-top:16px;background:#f7f9fc"></div>
 </div>
 
 <div id="staff" class="card hidden">
@@ -628,6 +640,25 @@ async function saveRate(){
  }
 }
 
+function fillPriceCalculator(){
+ const p=T.filter(x=>x.type==='pickup'&&x.active),d=T.filter(x=>x.type==='delivery'&&x.active);
+ $('calcPickupTown').innerHTML='<option value="">မြို့နယ်ရွေးပါ</option>'+p.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join('');
+ $('calcDeliveryTown').innerHTML='<option value="">မြို့နယ်ရွေးပါ</option>'+d.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join('');
+ $('calcWeight').oninput=calculateAdminPrice;$('calcPickupTown').onchange=calculateAdminPrice;$('calcDeliveryTown').onchange=calculateAdminPrice;
+}
+function calculateAdminPrice(){
+ const from=$('calcPickupTown').value,to=$('calcDeliveryTown').value,w=Number($('calcWeight').value);
+ const box=$('calcPriceResult');
+ if(!from||!to||!Number.isFinite(w)||w<=0){box.classList.add('hidden');return;}
+ const fee=routeFee(from,to,w);
+ if(fee===null){box.innerHTML='<b style="color:#b42318">ဤမြို့နယ်များအတွက် Price Group မသတ်မှတ်ရသေးပါ။</b>';box.classList.remove('hidden');return;}
+ const town=T.find(x=>String(x.id)===String(from)),dest=T.find(x=>String(x.id)===String(to));
+ const findGroup=townName=>R.filter(g=>g.kind==='priceGroup'&&(g.townshipIds||[]).some(id=>T.some(t=>String(t.id)===String(id)&&t.name.trim().toLowerCase()===townName.trim().toLowerCase()))).sort((a,b)=>Number(b.amount)-Number(a.amount))[0];
+ const a=findGroup(town.name),b=findGroup(dest.name),g=Number(a.amount)>=Number(b.amount)?a:b;
+ const base=Number(g.baseKg||3),extraKg=Math.max(0,Math.ceil(w-base)),extraFee=extraKg*Number(g.extraKgFee||0);
+ box.innerHTML='<h3 style="margin-top:0">ကျသင့်ငွေ: '+fee.toLocaleString()+' MMK</h3><div>လာယူမည့်မြို့နယ်: '+escapeHtml(town.name)+'</div><div>ပို့မည့်မြို့နယ်: '+escapeHtml(dest.name)+'</div><div>ဈေးနှုန်းအုပ်စု: '+escapeHtml(g.name||g.amount+' MMK')+'</div><div>အခြေခံပို့ခ ('+base+' Kg အထိ): '+Number(g.amount||0).toLocaleString()+' MMK</div><div>အပိုအလေးချိန်: '+extraKg+' Kg × '+Number(g.extraKgFee||0).toLocaleString()+' = '+extraFee.toLocaleString()+' MMK</div>';
+ box.classList.remove('hidden');
+}
 function fillOrderTownships(){
  const p=T.filter(x=>x.type==='pickup'&&x.active);
  const d=T.filter(x=>x.type==='delivery'&&x.active);
