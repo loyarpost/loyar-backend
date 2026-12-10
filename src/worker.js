@@ -51,6 +51,18 @@ export default {async fetch(request,env){
  if(p==="/api/townships"&&request.method==="GET")return json(d.townships);
  if(p==="/api/townships"&&request.method==="POST"){if(!admin())return json({error:"Admin only"},403);b=await body(request);if(!b.name||!["pickup","delivery"].includes(b.type))return json({error:"name and type required"},400);const x={id:crypto.randomUUID(),name:b.name.trim(),type:b.type,active:true};d.townships.push(x);await saveState(env.DB,d);return json(x,201)}
  if((m=p.match(/^\/api\/townships\/([^/]+)$/))){if(!admin())return json({error:"Admin only"},403);const x=d.townships.find(x=>x.id===m[1]);if(request.method==="PATCH"){if(!x)return json({error:"Not found"},404);Object.assign(x,await body(request));await saveState(env.DB,d);return json(x)}if(request.method==="DELETE"){d.townships=d.townships.filter(x=>x.id!==m[1]);await saveState(env.DB,d);return json({ok:true})}}
+ if(p==="/api/rate-groups"&&request.method==="POST"){
+  if(!admin())return json({error:"Admin only"},403);
+  b=await body(request);
+  const townshipIds=[...new Set((Array.isArray(b.townshipIds)?b.townshipIds:[]).map(String))];
+  const amount=Number(b.amount),baseKg=Number(b.baseKg),extraKgFee=Number(b.extraKgFee);
+  if(!townshipIds.length||!townshipIds.every(id=>d.townships.some(x=>x.id===id))||![amount,baseKg,extraKgFee].every(Number.isFinite)||amount<0||baseKg<=0||extraKgFee<0)return json({error:"Invalid price group"},400);
+  const id=b.id?String(b.id):crypto.randomUUID();
+  const old=d.rates.find(x=>x.kind==="priceGroup"&&x.id===id);
+  const group={id,kind:"priceGroup",name:String(b.name||"").trim()||amount.toLocaleString()+" MMK",amount,baseKg,extraKgFee,townshipIds};
+  if(old)Object.assign(old,group);else d.rates.push(group);
+  await saveState(env.DB,d);return json(group,old?200:201);
+ }
  if(p==="/api/rates"&&request.method==="GET")return json(d.rates);
  if(p==="/api/staff"&&request.method==="GET"){if(!admin())return json({error:"Admin only"},403);return json(d.staff.map(({passwordHash,...x})=>x))}
  if(p==="/api/staff"&&request.method==="POST"){if(!admin())return json({error:"Admin only"},403);b=await body(request);if(!b.name||!b.username||!b.password)return json({error:"name, username, password required"},400);if(d.staff.some(x=>x.username===b.username))return json({error:"Username exists"},409);const x={id:crypto.randomUUID(),name:b.name,username:b.username,passwordHash:await hash(b.password),active:true,createdAt:new Date().toISOString()};d.staff.push(x);await saveState(env.DB,d);const{passwordHash,...out}=x;return json(out,201)}
