@@ -218,8 +218,8 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 <h2>ပို့ခတွက်ရန် · Delivery Price Calculator</h2>
 <p class="muted small">မြို့နယ်နှစ်ခု၏ သတ်မှတ်ထားသော Price Group များအနက် ဈေးအမြင့်ဆုံးအုပ်စု၏ ပို့ခကို အသုံးပြုပြီး အပို Kg ကြေးကို တွက်ချက်ပေးပါမည်။</p>
 <div class="row">
-<label style="flex:1;min-width:220px">လာယူမည့် မြို့နယ်<br><select id="calcPickupTown" style="width:100%"></select></label>
-<label style="flex:1;min-width:220px">ပို့ဆောင်မည့် မြို့နယ်<br><select id="calcDeliveryTown" style="width:100%"></select></label>
+<label style="flex:1;min-width:220px">လာယူမည့် မြို့နယ်<br><input id="calcPickupSearch" type="search" placeholder="မြို့နယ်အမည် ရိုက်ရှာပါ..." autocomplete="off" style="width:100%;margin:5px 0"><select id="calcPickupTown" style="width:100%"></select></label>
+<label style="flex:1;min-width:220px">ပို့ဆောင်မည့် မြို့နယ်<br><input id="calcDeliverySearch" type="search" placeholder="မြို့နယ်အမည် ရိုက်ရှာပါ..." autocomplete="off" style="width:100%;margin:5px 0"><select id="calcDeliveryTown" style="width:100%"></select></label>
 <label style="flex:1;min-width:160px">အလေးချိန် (Kg)<br><input id="calcWeight" type="number" min="0.1" step="0.1" value="1" style="width:100%"></label>
 </div>
 <button type="button" onclick="calculateAdminPrice()">ပို့ခတွက်မည်</button>
@@ -642,8 +642,22 @@ async function saveRate(){
 
 function fillPriceCalculator(){
  const p=T.filter(x=>x.type==='pickup'&&x.active),d=T.filter(x=>x.type==='delivery'&&x.active);
- $('calcPickupTown').innerHTML='<option value="">မြို့နယ်ရွေးပါ</option>'+p.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join('');
- $('calcDeliveryTown').innerHTML='<option value="">မြို့နယ်ရွေးပါ</option>'+d.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join('');
+ const fill=(selectId,items)=>{
+  const select=$(selectId),previous=select.value;
+  select.innerHTML='<option value="">မြို့နယ်ရွေးပါ</option>'+items.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join('');
+  if(previous&&items.some(x=>String(x.id)===String(previous)))select.value=previous;
+ };
+ fill('calcPickupTown',p);fill('calcDeliveryTown',d);
+ const filter=(searchId,selectId,items)=>{
+  const query=$(searchId).value.trim().toLocaleLowerCase();
+  const select=$(selectId),previous=select.value;
+  const matches=items.filter(x=>String(x.name||'').toLocaleLowerCase().includes(query));
+  select.innerHTML='<option value="">'+(query?'ကိုက်ညီသော မြို့နယ်ရွေးပါ':'မြို့နယ်ရွေးပါ')+'</option>'+matches.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join('');
+  if(previous&&matches.some(x=>String(x.id)===String(previous)))select.value=previous;
+  else if(previous){select.value='';calculateAdminPrice();}
+ };
+ $('calcPickupSearch').oninput=()=>filter('calcPickupSearch','calcPickupTown',p);
+ $('calcDeliverySearch').oninput=()=>filter('calcDeliverySearch','calcDeliveryTown',d);
  $('calcWeight').oninput=calculateAdminPrice;$('calcPickupTown').onchange=calculateAdminPrice;$('calcDeliveryTown').onchange=calculateAdminPrice;
 }
 function calculateAdminPrice(){
