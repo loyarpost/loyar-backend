@@ -187,6 +187,7 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 <div class="row">
 <input id="townName" placeholder="Township name">
 <button onclick="addTown()">Add township (Pickup + Delivery)</button>
+<span id="townMsg" class="small" role="status" aria-live="polite"></span>
 </div>
 <p class="muted small">မြို့နယ်တစ်ခု ထည့်လိုက်သည်နှင့် Pickup နှင့် Delivery နှစ်မျိုးလုံးအတွက် အလိုအလျောက်အသုံးပြုနိုင်ပါမည်။</p>
 <div id="townList" class="table-wrap" style="overflow-x:auto"></div>
@@ -512,6 +513,9 @@ function toggleRouteListAll(kind){
 /* FIX: Backend requires BOTH name and type.
    Create one pickup record and one delivery record. */
 async function addTown(){
+ const msg=$('townMsg');
+ msg.textContent='';
+ msg.className='small';
  try{
   const name=$('townName').value.trim();
   if(!name)throw Error('မြို့နယ်အမည် ထည့်ပေးပါ။');
@@ -531,9 +535,11 @@ async function addTown(){
 
   $('townName').value='';
   await loadRoutes();
-  alert('မြို့နယ်ကို Pickup နှင့် Delivery နှစ်မျိုးလုံး ထည့်ပြီးပါပြီ။');
+  msg.textContent='✓ မြို့နယ်ကို Pickup နှင့် Delivery နှစ်မျိုးလုံး ထည့်ပြီးပါပြီ။';
+  msg.className='small assign-success';
  }catch(e){
-  alert(e.message);
+  msg.textContent='✕ '+e.message;
+  msg.className='small assign-error';
   try{await loadRoutes()}catch(_){}
  }
 }
