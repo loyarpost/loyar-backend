@@ -408,7 +408,8 @@ async function saveWay(id){try{const tid=$('et'+id).value;const town=T.find(x=>S
 let townOrdersCache=[];
 async function loadRoutes(){
  T=await api('/townships');
- R=await api('/rates');\n fillGroupTownships();
+ R=await api('/rates');
+ fillGroupTownships();
  // Read the existing Way records; statistics are calculated from their live status.
  townOrdersCache=await api('/orders');
  townListPage=1; rateListPage=1;
