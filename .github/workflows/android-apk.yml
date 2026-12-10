@@ -1,10 +1,10 @@
-name: LOYAR Staff Android APK
+name: LOYAR Staff Fresh Android APK
 on:
   push:
-    branches: [cloudflare-worker-port]
+    branches: [staff-android-rebuild]
     paths: ['android/**', '.github/workflows/android-apk.yml']
   pull_request:
-    branches: [cloudflare-worker-port]
+    branches: [staff-android-rebuild]
     paths: ['android/**', '.github/workflows/android-apk.yml']
   workflow_dispatch:
 permissions:
@@ -21,26 +21,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Build fresh staff APK
         run: gradle --no-daemon --stacktrace -p android :app:assembleDebug
-      - name: Verify APK output
+      - name: Verify APK package and signature
         shell: bash
         run: |
-          test -s android/app/build/outputs/apk/debug/app-debug.apk
-          file android/app/build/outputs/apk/debug/app-debug.apk
-          ls -lh android/app/build/outputs/apk/debug/app-debug.apk
-          sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          file "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package:|application-label:"
+          jarsigner -verify "$APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: loyar-staff-debug-apk
+          name: loyar-staff-fresh-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Publish one-file APK download
+      - name: Publish APK release
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: staff-apk-v${{ github.run_number }}
-          name: LOYAR Staff APK build ${{ github.run_number }}
+          tag_name: staff-fresh-v${{ github.run_number }}
+          name: LOYAR Staff Fresh APK build ${{ github.run_number }}
           prerelease: true
           generate_release_notes: false
           files: android/app/build/outputs/apk/debug/app-debug.apk
