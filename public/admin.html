@@ -425,7 +425,7 @@ function townWayStats(townName){
 
 function renderTown(){
  const groups=[...new Set(T.map(x=>x.name.trim().toLowerCase()))]
-  .map(key=>T.filter(x=>x.name.trim().toLowerCase()===key));
+  .map(key=>T.filter(x=>x.name.trim().toLowerCase()===key)).reverse();
  const total=groups.length;
  const pages=Math.max(1,Math.ceil(total/ROUTE_LIST_PAGE_SIZE));
  townListPage=Math.min(townListPage,pages);
@@ -475,7 +475,8 @@ function renderRates(){
  const total=R.length;
  const pages=Math.max(1,Math.ceil(total/ROUTE_LIST_PAGE_SIZE));
  rateListPage=Math.min(rateListPage,pages);
- const visible=showAllRates?R:R.slice((rateListPage-1)*ROUTE_LIST_PAGE_SIZE,rateListPage*ROUTE_LIST_PAGE_SIZE);
+ const newestFirst=[...R].reverse();
+ const visible=showAllRates?newestFirst:newestFirst.slice((rateListPage-1)*ROUTE_LIST_PAGE_SIZE,rateListPage*ROUTE_LIST_PAGE_SIZE);
  const rows=visible.map(r=>{
   const from=T.find(x=>String(x.id)===String(r.pickupId))?.name||'?';
   const to=T.find(x=>String(x.id)===String(r.deliveryId))?.name||'?';
