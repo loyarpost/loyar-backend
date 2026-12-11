@@ -218,8 +218,8 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 <h2>ပို့ခတွက်ရန် · Delivery Price Calculator</h2>
 <p class="muted small">မြို့နယ်နှစ်ခု၏ သတ်မှတ်ထားသော Price Group များအနက် ဈေးအမြင့်ဆုံးအုပ်စု၏ ပို့ခကို အသုံးပြုပြီး အပို Kg ကြေးကို တွက်ချက်ပေးပါမည်။</p>
 <div class="row">
-<label style="flex:1;min-width:220px">လာယူမည့် မြို့နယ်<br><input id="calcPickupSearch" type="search" placeholder="မြို့နယ်အမည် ရိုက်ရှာပါ..." autocomplete="off" style="width:100%;margin:5px 0"><select id="calcPickupTown" style="width:100%"></select></label>
-<label style="flex:1;min-width:220px">ပို့ဆောင်မည့် မြို့နယ်<br><input id="calcDeliverySearch" type="search" placeholder="မြို့နယ်အမည် ရိုက်ရှာပါ..." autocomplete="off" style="width:100%;margin:5px 0"><select id="calcDeliveryTown" style="width:100%"></select></label>
+<label style="flex:1;min-width:220px">လာယူမည့် မြို့နယ်<br><input id="calcPickupTown" type="text" list="calcPickupOptions" placeholder="မြို့နယ်အမည် ရိုက်ရှာ/ရွေးပါ..." autocomplete="off" style="width:100%;margin:5px 0"><datalist id="calcPickupOptions"></datalist></label>
+<label style="flex:1;min-width:220px">ပို့ဆောင်မည့် မြို့နယ်<br><input id="calcDeliveryTown" type="text" list="calcDeliveryOptions" placeholder="မြို့နယ်အမည် ရိုက်ရှာ/ရွေးပါ..." autocomplete="off" style="width:100%;margin:5px 0"><datalist id="calcDeliveryOptions"></datalist></label>
 <label style="flex:1;min-width:160px">အလေးချိန် (Kg)<br><input id="calcWeight" type="number" min="0.1" step="0.1" value="1" style="width:100%"></label>
 </div>
 <button type="button" onclick="calculateAdminPrice()">ပို့ခတွက်မည်</button>
@@ -643,26 +643,16 @@ async function saveRate(){
 
 function fillPriceCalculator(){
  const p=T.filter(x=>x.type==='pickup'&&x.active),d=T.filter(x=>x.type==='delivery'&&x.active);
- const fill=(selectId,items)=>{
-  const select=$(selectId),previous=select.value;
-  select.innerHTML='<option value="">မြို့နယ်ရွေးပါ</option>'+items.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join('');
-  if(previous&&items.some(x=>String(x.id)===String(previous)))select.value=previous;
+ const fill=(listId,items)=>{
+  $(listId).innerHTML=items.map(x=>'<option value="'+escapeHtml(x.name)+'"></option>').join('');
  };
- fill('calcPickupTown',p);fill('calcDeliveryTown',d);
- const filter=(searchId,selectId,items)=>{
-  const query=$(searchId).value.trim().toLocaleLowerCase();
-  const select=$(selectId),previous=select.value;
-  const matches=items.filter(x=>String(x.name||'').toLocaleLowerCase().includes(query));
-  select.innerHTML='<option value="">'+(query?'ကိုက်ညီသော မြို့နယ်ရွေးပါ':'မြို့နယ်ရွေးပါ')+'</option>'+matches.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.name)+'</option>').join('');
-  if(previous&&matches.some(x=>String(x.id)===String(previous)))select.value=previous;
-  else if(previous){select.value='';calculateAdminPrice();}
- };
- $('calcPickupSearch').oninput=()=>filter('calcPickupSearch','calcPickupTown',p);
- $('calcDeliverySearch').oninput=()=>filter('calcDeliverySearch','calcDeliveryTown',d);
- $('calcWeight').oninput=calculateAdminPrice;$('calcPickupTown').onchange=calculateAdminPrice;$('calcDeliveryTown').onchange=calculateAdminPrice;
+ fill('calcPickupOptions',p);fill('calcDeliveryOptions',d);
+ $('calcPickupTown').oninput=calculateAdminPrice;
+ $('calcDeliveryTown').oninput=calculateAdminPrice;
+ $('calcWeight').oninput=calculateAdminPrice;
 }
 function calculateAdminPrice(){
- const from=$('calcPickupTown').value,to=$('calcDeliveryTown').value,w=Number($('calcWeight').value);
+ const pickupName=$('calcPickupTown').value.trim(),deliveryName=$('calcDeliveryTown').value.trim(),w=Number($('calcWeight').value);\n const pickup=T.filter(x=>x.type==='pickup'&&x.active),delivery=T.filter(x=>x.type==='delivery'&&x.active);\n const fromTown=pickup.find(x=>x.name.trim().toLocaleLowerCase()===pickupName.toLocaleLowerCase()),toTown=delivery.find(x=>x.name.trim().toLocaleLowerCase()===deliveryName.toLocaleLowerCase());\n const from=fromTown?.id||'',to=toTown?.id||'';
  const box=$('calcPriceResult');
  if(!from||!to||!Number.isFinite(w)||w<=0){box.classList.add('hidden');return;}
  const fee=routeFee(from,to,w);
