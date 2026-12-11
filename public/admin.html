@@ -261,6 +261,11 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 <tbody id="merchantList"><tr><td colspan="9">Loading...</td></tr></tbody>
 </table></div>
 <h3>COD လွှဲပေးမှုမှတ်တမ်း</h3><div id="merchantPayoutHistory" class="small"></div>
+<h3 style="margin-top:26px">Customer Portal Accounts</h3>
+<p class="muted small">Customer ကိုရွေးပြီး Username / Password သတ်မှတ်ပေးပါ။ Account တစ်ခုသည် Customer Care ရှိ Merchant တစ်ဦးနှင့် ချိတ်ဆက်ထားပါမည်။</p>
+<div class="row"><select id="customerAccountMerchant"><option value="">Customer ရွေးပါ</option></select><input id="customerAccountUsername" placeholder="Username"><input id="customerAccountPassword" type="password" placeholder="Password (အနည်းဆုံး ၈ လုံး)"><button type="button" onclick="createCustomerAccount()">Account ဖန်တီးမည်</button></div><div id="customerAccountMsg" class="small"></div>
+<div id="customerAccountList" class="small"></div>
+<p class="small muted">Customer portal: <a href="/customer" target="_blank">/customer</a></p>
 </div>
 </section>
 </main>
@@ -717,10 +722,27 @@ async function createOrder(){
 
 let merchantRows=[];
 function mmk(v){return Number(v||0).toLocaleString('en-US')+' MMK'}
+async function loadCustomerAccounts(){
+ try{
+  const rows=await api('/admin/customer-accounts');
+  $('customerAccountMerchant').innerHTML='<option value="">Customer ရွေးပါ</option>'+rows.filter(x=>!x.account).map(x=>'<option value="'+escapeHtml(x.key)+'">'+escapeHtml(x.name||'-')+' · '+escapeHtml(x.phone||'')+'</option>').join('');
+  $('customerAccountList').innerHTML=rows.filter(x=>x.account).map(x=>'<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px;border-bottom:1px solid #edf0f5"><b>'+escapeHtml(x.name)+'</b><span>Username: '+escapeHtml(x.account.username)+'</span><span class="pill">'+(x.account.active?'Active':'Disabled')+'</span><button type="button" class="secondary" onclick="resetCustomerPassword(\''+x.account.id+'\')">Password ပြောင်းရန်</button><button type="button" class="'+(x.account.active?'danger':'')+'" onclick="toggleCustomerAccount(\''+x.account.id+'\','+(!x.account.active)+')">'+(x.account.active?'ပိတ်ရန်':'ပြန်ဖွင့်ရန်')+'</button></div>').join('')||'Customer account မရှိသေးပါ။';
+ }catch(e){$('customerAccountMsg').textContent=e.message}
+}
+async function createCustomerAccount(){
+ const msg=$('customerAccountMsg');try{
+  const merchantKey=$('customerAccountMerchant').value,username=$('customerAccountUsername').value.trim(),password=$('customerAccountPassword').value;
+  if(!merchantKey||!username||password.length<8)throw Error('Customer, Username နှင့် Password အနည်းဆုံး ၈ လုံး ဖြည့်ပါ။');
+  await api('/admin/customer-accounts','POST',{merchantKey,username,password});
+  $('customerAccountUsername').value='';$('customerAccountPassword').value='';msg.textContent='Customer account ဖန်တီးပြီးပါပြီ။';await loadCustomerAccounts();
+ }catch(e){msg.textContent=e.message}
+}
+async function resetCustomerPassword(id){const password=prompt('Password အသစ် (အနည်းဆုံး ၈ လုံး) ထည့်ပါ။');if(password===null)return;try{await api('/admin/customer-accounts/'+encodeURIComponent(id),'PATCH',{password});await loadCustomerAccounts()}catch(e){alert(e.message)}}
+async function toggleCustomerAccount(id,active){try{await api('/admin/customer-accounts/'+encodeURIComponent(id),'PATCH',{active});await loadCustomerAccounts()}catch(e){alert(e.message)}}
 async function loadCustomerCare(){
  const body=$('merchantList');if(!body)return;
  try{
-  const result=await api('/admin/customer-care');merchantRows=result.merchants||[];
+  const result=await api('/admin/customer-care');merchantRows=result.merchants||[];await loadCustomerAccounts();
   body.innerHTML=merchantRows.map(m=>{
    const account=m.account||{};
    const accountText=[account.method,account.accountName,account.accountNumber].filter(Boolean).join(' · ')||'မမှတ်သားရသေးပါ';
