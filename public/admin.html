@@ -271,7 +271,7 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 </main>
 
 <script>
-let T=[],S=[],R=[];
+let T=[],S=[],R=[],ASSIGNABLE_STAFF=[];
 const ROUTE_LIST_PAGE_SIZE=5;
 let townListPage=1,rateListPage=1,showAllTowns=false,showAllRates=false;
 function toggleWayFields(){const one=Number($('oQty').value||1)===1;$('singleReceiverFields').classList.toggle('hidden',!one);$('createMsg').textContent=one?'Way 1: Receiver details can be entered now or later.':'Multiple ways: receiver, township, address and COD will be entered separately after creating the order.';}
@@ -335,6 +335,7 @@ async function show(){
  try{
   await loadRoutes();
   await loadStaff();
+  await loadAssignableStaff();
   await loadOrders();
   await loadCustomerCare();
  }catch(e){
@@ -367,7 +368,7 @@ function renderOrdersPage(){
  const a=allOrdersCache;
  const shown=showAllOrders?a:a.slice((ordersPage-1)*ORDERS_PAGE_SIZE,ordersPage*ORDERS_PAGE_SIZE);
  $('ordersBody').innerHTML=shown.map(o=>{
-  const pickupControl=o.groupId?`<div class="assign-action"><select id="pga${o.id}"><option value="">${escAttr(o.pickupAssignedStaffName||'Select pickup staff')}</option>${S.map(x=>`<option value="${x.id}">${escAttr(x.name)}</option>`).join('')}</select><button type="button" onclick="assignPickupGroup('${escAttr(o.groupId)}','${o.id}')">Pickup Assign</button></div><span id="pgm${o.id}" class="assign-success" role="status" aria-live="polite"></span>`:'<span class="muted small">Pickup group မရှိပါ</span>';
+  const pickupControl=o.groupId?`<div class="assign-action"><select id="pga${o.id}"><option value="">${escAttr(o.pickupAssignedStaffName||'Select pickup staff')}</option>${ASSIGNABLE_STAFF.map(x=>`<option value="${escAttr(x.id)}" ${String(x.id)===String(o.pickupAssignedStaffId)?'selected':''}>${escAttr(x.name)}</option>`).join('')}</select><button type="button" onclick="assignPickupGroup('${escAttr(o.groupId)}','${o.id}')">Pickup Assign</button></div><span id="pgm${o.id}" class="assign-success" role="status" aria-live="polite"></span>`:'<span class="muted small">Pickup group မရှိပါ</span>';
   const currentStatus=String(o.status||'Order Create');
   const statusOptions=['Order Create','To Assign','သွားယူနေပါပြီ','ပေးပို့သူထံမှ ယူပြီးပါပြီ','လက်ခံသူထံ ပို့နေပါပြီ','လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ','To Ship','Ship','Delivered','Return','Cancel'];
   const statusControl=`<div class="status-cell"><span class="status-current">${escAttr(currentStatus)}</span><select id="adminStatus${o.id}">${statusOptions.map(st=>`<option value="${st}" ${st===currentStatus?'selected':''}>${st}</option>`).join('')}</select><button type="button" onclick="adminChangeStatus('${o.id}')">ပြောင်းမည်</button><span id="statusMsg${o.id}" class="assign-success"></span></div>`;
@@ -380,7 +381,7 @@ function renderOrdersPage(){
     <td>${o.deliveryTownship||'<span class="pill" style="background:#fff4cc;color:#805b00">မရွေးရသေး</span>'}</td>
     <td>COD ${Number(o.codAmount||0).toLocaleString()}<br>Fee ${Number(o.deliveryFee||0).toLocaleString()} MMK<br><span class="muted small">${o.deliveryFeePaidBySender?'ပို့သူပေးပြီး':'လက်ခံသူထံမှကောက်'} · ကောက်ပြီး ${Number(o.codCollected||0).toLocaleString()}</span></td>
     <td>${pickupControl}</td>
-    <td><div class="assign-action"><select id="a${o.id}"><option value="">${escAttr(o.assignedStaffName||'Unassigned')}</option>${S.map(s=>`<option value="${s.id}">${escAttr(s.name)}</option>`).join('')}</select><button onclick="assign('${o.id}')">Delivery Assign</button></div><span id="as${o.id}" class="assign-success" role="status" aria-live="polite"></span></td>
+    <td><div class="assign-action"><select id="a${o.id}"><option value="">${escAttr(o.assignedStaffName||'Unassigned')}</option>${ASSIGNABLE_STAFF.map(s=>`<option value="${escAttr(s.id)}" ${String(s.id)===String(o.assignedStaffId)?'selected':''}>${escAttr(s.name)}</option>`).join('')}</select><button onclick="assign('${o.id}')">Delivery Assign</button></div><span id="as${o.id}" class="assign-success" role="status" aria-live="polite"></span></td>
     <td>${statusControl}</td>
    </tr>
    <tr class="way-edit-row"><td colspan="9"><details><summary>Edit this Way · ${o.tracking}</summary>
@@ -788,6 +789,10 @@ let staffConfirmPosition=null;
 function money(v){return Number(v||0).toLocaleString('en-US')+' MMK'}
 function localISODate(d){const x=new Date(d);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
 function setStaffLast30(){const to=new Date(),from=new Date();from.setDate(to.getDate()-29);$('staffFrom').value=localISODate(from);$('staffTo').value=localISODate(to);loadStaff()}
+async function loadAssignableStaff(){
+ try{ASSIGNABLE_STAFF=(await api('/staff')).filter(x=>x.active!==false);}
+ catch(e){ASSIGNABLE_STAFF=[];console.error('Could not load assignable staff',e)}
+}
 async function loadStaff(){
  try{
   if(!$('staffFrom').value||!$('staffTo').value){setStaffLast30();return;}
@@ -874,6 +879,7 @@ async function assign(id){
   if(!staffId){if(msg){msg.textContent='Please select a delivery staff member first.';msg.className='assign-error';}return;}
   if(msg){msg.textContent='';msg.className='assign-success';}
   await api('/orders/'+encodeURIComponent(id)+'/assign','PATCH',{staffId});
+  await loadAssignableStaff();
   await loadOrders();
   const done=$('as'+id);
   if(done){done.textContent='✓ Successfully assigned';done.className='assign-success';}
