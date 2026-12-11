@@ -652,7 +652,10 @@ function fillPriceCalculator(){
  $('calcWeight').oninput=calculateAdminPrice;
 }
 function calculateAdminPrice(){
- const pickupName=$('calcPickupTown').value.trim(),deliveryName=$('calcDeliveryTown').value.trim(),w=Number($('calcWeight').value);\n const pickup=T.filter(x=>x.type==='pickup'&&x.active),delivery=T.filter(x=>x.type==='delivery'&&x.active);\n const fromTown=pickup.find(x=>x.name.trim().toLocaleLowerCase()===pickupName.toLocaleLowerCase()),toTown=delivery.find(x=>x.name.trim().toLocaleLowerCase()===deliveryName.toLocaleLowerCase());\n const from=fromTown?.id||'',to=toTown?.id||'';
+ const pickupName=$('calcPickupTown').value.trim(),deliveryName=$('calcDeliveryTown').value.trim(),w=Number($('calcWeight').value);
+  const pickup=T.filter(x=>x.type==='pickup'&&x.active),delivery=T.filter(x=>x.type==='delivery'&&x.active);
+  const fromTown=pickup.find(x=>x.name.trim().toLocaleLowerCase()===pickupName.toLocaleLowerCase()),toTown=delivery.find(x=>x.name.trim().toLocaleLowerCase()===deliveryName.toLocaleLowerCase());
+  const from=fromTown?.id||'',to=toTown?.id||'';
  const box=$('calcPriceResult');
  if(!from||!to||!Number.isFinite(w)||w<=0){box.classList.add('hidden');return;}
  const fee=routeFee(from,to,w);
