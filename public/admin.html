@@ -352,6 +352,7 @@ const ORDERS_PAGE_SIZE=10;
 async function loadOrders(){
  try{
   allOrdersCache=await api('/orders');
+  allOrdersCache.sort((a,b)=>String(b.createdAt||b.updatedAt||'').localeCompare(String(a.createdAt||a.updatedAt||'')));
   const maxPage=Math.max(1,Math.ceil(allOrdersCache.length/ORDERS_PAGE_SIZE));
   if(ordersPage>maxPage)ordersPage=maxPage;
   renderOrdersPage();
