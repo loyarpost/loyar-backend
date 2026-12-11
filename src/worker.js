@@ -39,6 +39,7 @@ export default {async fetch(request,env){
  if(request.method==="GET"&&p==="/manifest.json")return new Response(JSON.stringify({name:"LOYAR Delivery Staff",short_name:"LOYAR Staff",start_url:"/staff",scope:"/",display:"standalone",orientation:"portrait",background_color:"#FAF8F4",theme_color:"#F04B0B",icons:[{src:"/logo.png",sizes:"512x512",type:"image/png"}]}),{headers:{"content-type":"application/manifest+json; charset=utf-8"}});
  if(request.method==="GET"&&["/","/admin.html"].includes(p)&&env.ASSETS)return env.ASSETS.fetch(new Request(new URL("/admin.html",request.url),request));
  if(request.method==="GET"&&p==="/staff.html"&&env.ASSETS)return env.ASSETS.fetch(new Request(new URL("/staff.html",request.url),request));
+ if(request.method==="GET"&&p==="/customer"&&env.ASSETS)return env.ASSETS.fetch(new Request(new URL("/customer.html",request.url),request));
  if(request.method==="GET"&&p==="/price-calculator.html"&&env.ASSETS)return env.ASSETS.fetch(new Request(new URL("/price-calculator.html",request.url),request));
  if(!env.DB)return json({error:"D1 binding DB is not configured"},503);
  if(!env.TOKEN_SECRET)return json({error:"Server security secret is not configured"},503);
