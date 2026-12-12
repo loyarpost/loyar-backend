@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             databaseEnabled = true
-            cacheMode = WebSettings.LOAD_DEFAULT
+            cacheMode = WebSettings.LOAD_NO_CACHE
             userAgentString = userAgentString + " LOYAR-STAFF/1.0 (Android)"
             loadsImagesAutomatically = true
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -56,10 +56,12 @@ class MainActivity : ComponentActivity() {
                 if (url?.startsWith("https://loyar-backend.loyarpost.workers.dev/staff") == true) {
                     val js = """
                       (function(){
-                        var imgs=document.querySelectorAll('img');
-                        imgs.forEach(function(img){
-                          img.src='file:///android_asset/loyar-logo.jpg';
-                          img.style.objectFit='contain';
+                        document.querySelectorAll('img').forEach(function(img){
+                          var src=(img.getAttribute('src')||'').toLowerCase();
+                          if(src.includes('logo.png') || src.includes('loyar-logo')){
+                            img.src='https://loyar-backend.loyarpost.workers.dev/logo.png?app=staff-1.0.1';
+                            img.style.objectFit='contain';
+                          }
                         });
                         var style=document.createElement('style');
                         style.textContent='html,body{overscroll-behavior:none}';
