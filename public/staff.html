@@ -49,10 +49,10 @@ function renderAll(){const counts={toassign:orders.filter(o=>inBucket(o,'toassig
 function card(o){
  const pickup=isPickup(o)&&pendingPickup(o),delivery=isDelivery(o)&&pendingDelivery(o),pickupDone=!!o.pickupConfirmedAt,deliveryDone=['Delivered','လက်ခံသူထံပို့ဆောင်ပြီးပါပြီ'].includes(o.status);
  const id=JSON.stringify(String(o.id)),group=JSON.stringify(String(o.groupId||o.id));let buttons='';
- if(pickup)buttons='<button onclick="runAction(this,()=>pickupAction('+group+',\\'accepted\\'))">လက်ခံမည်</button><button class="red" onclick="runAction(this,()=>pickupAction('+group+',\\'rejected\\'))">ငြင်းပယ်မည်</button>';
- else if(delivery)buttons='<button onclick="runAction(this,()=>assignment('+id+',\\'accepted\\'))">လက်ခံမည်</button><button class="red" onclick="runAction(this,()=>assignment('+id+',\\'rejected\\'))">ငြင်းပယ်မည်</button>';
+ if(pickup)buttons='<button onclick="runAction(this,()=>pickupAction('+group+',\'accepted\'))">လက်ခံမည်</button><button class="red" onclick="runAction(this,()=>pickupAction('+group+',\'rejected\'))">ငြင်းပယ်မည်</button>';
+ else if(delivery)buttons='<button onclick="runAction(this,()=>assignment('+id+',\'accepted\'))">လက်ခံမည်</button><button class="red" onclick="runAction(this,()=>assignment('+id+',\'rejected\'))">ငြင်းပယ်မည်</button>';
  else if(filter==='pickup'&&!pickupDone)buttons='<button onclick="runAction(this,()=>confirmPickup('+group+'))">Pickup ပြီးဆုံး</button>';
- else if(filter==='delivery'&&!deliveryDone)buttons='<button onclick="runAction(this,()=>setStatus('+id+',\\'Ship\\'))">ပို့နေပါပြီ</button><button onclick="runAction(this,()=>setStatus('+id+',\\'Delivered\\'))">ပို့ပြီး</button><button class="light" onclick="runAction(this,()=>setStatus('+id+',\\'Return\\'))">Return</button>';
+ else if(filter==='delivery'&&!deliveryDone)buttons='<button onclick="runAction(this,()=>setStatus('+id+',\'Ship\'))">ပို့နေပါပြီ</button><button onclick="runAction(this,()=>setStatus('+id+',\'Delivered\'))">ပို့ပြီး</button><button class="light" onclick="runAction(this,()=>setStatus('+id+',\'Return\'))">Return</button>';
  const label=filter==='pickup'&&pickupDone?'Pickup Complete':filter==='delivery'&&deliveryDone?'Delivered':pickup?'Pickup Assign':delivery?'Delivery Assign':o.status;
  return '<article class="listitem"><div class="topline"><strong>'+esc(o.tracking)+'</strong><span class="tag">'+esc(label)+'</span></div><div class="detail">အမည်: '+esc(o.sender||o.customerName||'-')+'<br>ဖုန်း: '+esc(o.senderPhone||'-')+'<br>လက်ခံသူ: '+esc(o.receiver||'-')+' · '+esc(o.receiverPhone||'-')+'<br>လမ်းကြောင်း: '+esc(o.pickupTownship||'-')+' → '+esc(o.deliveryTownship||'-')+'<br>COD: '+money(o.codAmount)+' MMK</div><div class="actions">'+buttons+'</div></article>';
 }
