@@ -17,7 +17,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-    private static final String CUSTOMER_URL = "https://loyar-backend.loyarpost.workers.dev/customer";
+    private static final String CUSTOMER_URL = "https://loyar-backend.loyarpost.workers.dev/customer?app_build=1.0.1";
     private WebView webView;
     private ProgressBar progress;
     private FrameLayout root;
@@ -58,7 +58,9 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        webView.clearCache(true);
+        webView.clearHistory();
 
         // Remove "; wv" so servers/Cloudflare do not block WebView user agent
         String defaultUa = settings.getUserAgentString();
