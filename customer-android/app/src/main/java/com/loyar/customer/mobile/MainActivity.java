@@ -28,16 +28,21 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(242, 79, 12));
         getWindow().setNavigationBarColor(Color.rgb(255, 255, 255));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.WHITE);
+
         webView = new WebView(this);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
-        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(242,79,12)));
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(242, 79, 12)));
+
         FrameLayout.LayoutParams webParams = new FrameLayout.LayoutParams(-1, -1);
         root.addView(webView, webParams);
+
         FrameLayout.LayoutParams progressParams = new FrameLayout.LayoutParams(-1, dp(3), Gravity.TOP);
         root.addView(progress, progressParams);
+
         setContentView(root);
 
         WebSettings settings = webView.getSettings();
@@ -53,9 +58,17 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        // Remove "; wv" so servers/Cloudflare do not block WebView user agent
+        String defaultUa = settings.getUserAgentString();
+        if (defaultUa != null) {
+            settings.setUserAgentString(defaultUa.replace("; wv", "").replace("wv", ""));
+        }
+
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
-        cookies.setAcceptThirdPartyCookies(webView, false);
+        cookies.setAcceptThirdPartyCookies(webView, true);
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView view, int value) {
@@ -63,38 +76,58 @@ public class MainActivity extends Activity {
                 progress.setVisibility(value >= 100 ? View.GONE : View.VISIBLE);
             }
         });
+
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String scheme = request.getUrl().getScheme();
                 return !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme));
             }
+
             @Override public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
-                if (errorView != null) { root.removeView(errorView); errorView = null; }
+                if (errorView != null) {
+                    root.removeView(errorView);
+                    errorView = null;
+                }
                 progress.setVisibility(View.GONE);
             }
+
             @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) showError();
+                if (request != null && request.isForMainFrame() && error != null) {
+                    int code = error.getErrorCode();
+                    String desc = error.getDescription() != null ? error.getDescription().toString() : "";
+                    showError("Error (" + code + "): " + desc);
+                }
             }
         });
-        if (state == null) webView.loadUrl(CUSTOMER_URL);
-        else webView.restoreState(state);
+
+        if (state == null) {
+            webView.loadUrl(CUSTOMER_URL);
+        } else {
+            webView.restoreState(state);
+        }
     }
 
-    private void showError() {
+    private void showError(String detail) {
         if (errorView != null) return;
         errorView = new TextView(this);
-        errorView.setText("LOYAR Customer\n\nအင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ပြန်ကြိုးစားပါ။\n\nပြန်ဖွင့်ရန် နှိပ်ပါ");
-        errorView.setTextColor(Color.rgb(45,45,45));
-        errorView.setTextSize(17);
+        errorView.setText("LOYAR Customer\n\n" + detail + "\n\nအင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ပြန်ကြိုးစားပါ။\n\nပြန်ဖွင့်ရန် နှိပ်ပါ");
+        errorView.setTextColor(Color.rgb(45, 45, 45));
+        errorView.setTextSize(16);
         errorView.setGravity(Gravity.CENTER);
         errorView.setPadding(dp(28), dp(28), dp(28), dp(28));
         errorView.setBackgroundColor(Color.WHITE);
-        errorView.setOnClickListener(v -> { root.removeView(errorView); errorView = null; webView.loadUrl(CUSTOMER_URL); });
+        errorView.setOnClickListener(v -> {
+            root.removeView(errorView);
+            errorView = null;
+            webView.loadUrl(CUSTOMER_URL);
+        });
         root.addView(errorView, new FrameLayout.LayoutParams(-1, -1));
     }
 
-    private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
 
     @Override public void onSaveInstanceState(Bundle out) {
         webView.saveState(out);
@@ -102,12 +135,19 @@ public class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     @Override protected void onDestroy() {
-        if (webView != null) { webView.stopLoading(); webView.destroy(); webView = null; }
+        if (webView != null) {
+            webView.stopLoading();
+            webView.destroy();
+            webView = null;
+        }
         super.onDestroy();
     }
 }
