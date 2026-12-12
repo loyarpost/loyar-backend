@@ -27,12 +27,26 @@ main{max-width:760px;margin:auto;padding:10px 20px 25px}
 <button class="tile" onclick="showView('payouts')"><span class="tile-icon">👛</span><span>ငွေထုတ်မှတ်တမ်း</span></button>
 <button class="tile" onclick="showView('ways')"><span class="tile-icon">🧾</span><span>Way ဘောင်ချာများ</span></button>
 <button class="tile" onclick="showView('profile')"><span class="tile-icon">🏦</span><span>COD အချက်အလက်</span></button>
+<button class="tile" onclick="showView('calculator')"><span class="tile-icon">🧮</span><span>ကျသင့်ငွေတွက်ရန်</span></button>
 </div>
 <div class="section-title">မကြာသေးမီ လုပ်ဆောင်မှုများ</div><div class="panel"><div class="panel-head"><h3>နောက်ဆုံး Way များ</h3><button class="text-btn" onclick="showView('ways')">အားလုံးကြည့်ရန် ›</button></div><div id="recentWays"></div></div>
 <div class="section-title">COD လက်ခံရရှိမှု</div><div class="panel"><div class="panel-head"><h3>ငွေလွှဲမှတ်တမ်း</h3><button class="text-btn" onclick="showView('payouts')">အားလုံး ›</button></div><div id="recentPayouts"></div></div>
 </section>
 <section id="waysView" class="hidden"><div class="screen-title">Way History</div><div class="metric-row"><div class="metric"><span>စုစုပေါင်း Way</span><b id="wayCount">0</b></div><div class="metric"><span>Delivered</span><b id="deliveredCount">0</b></div></div><div class="panel" style="margin-top:15px"><div id="allWays"></div></div></section>
 <section id="payoutsView" class="hidden"><div class="screen-title">COD လွှဲပေးမှုမှတ်တမ်း</div><div class="metric-row"><div class="metric"><span>လက်ခံပြီး COD</span><b id="received">0 MMK</b></div><div class="metric"><span>လက်ခံရန်ကျန်</span><b id="pendingSmall">0 MMK</b></div></div><div class="panel" style="margin-top:15px"><div id="allPayouts"></div><p style="color:#999;font-size:11px;line-height:1.6">Admin မှ ငွေလွှဲပြီး အတည်ပြုမှတ်တမ်းတင်ထားသည့် ရက်စွဲနှင့် အချိန်ကို ဖော်ပြထားပါသည်။</p></div></section>
+<section id="calculatorView" class="hidden">
+<div class="screen-title">ကျသင့်ငွေတွက်ရန်</div>
+<div class="panel">
+<p style="margin:0 0 15px;color:var(--muted);line-height:1.6">လာယူမည့်မြို့နယ်၊ ပို့မည့်မြို့နယ်နှင့် အလေးချိန်ကို ရွေးထည့်ပြီး ပို့ဆောင်ခကို တွက်ချက်နိုင်ပါသည်။</p>
+<label style="display:block;font-weight:750;margin:12px 0 6px">လာယူမည့် မြို့နယ်</label><select id="customerCalcPickup" class="field" style="margin:0;width:100%"><option value="">မြို့နယ်ရွေးပါ</option></select>
+<label style="display:block;font-weight:750;margin:12px 0 6px">ပို့ဆောင်မည့် မြို့နယ်</label><select id="customerCalcDelivery" class="field" style="margin:0;width:100%"><option value="">မြို့နယ်ရွေးပါ</option></select>
+<label style="display:block;font-weight:750;margin:12px 0 6px">အလေးချိန် (Kg)</label><input id="customerCalcWeight" class="field" type="number" min="0.1" step="0.1" value="1" style="margin:0;width:100%">
+<button class="primary" type="button" onclick="calculateCustomerPrice()">ကျသင့်ငွေတွက်မည်</button>
+<div id="customerCalcMessage" class="error" style="margin-top:10px" role="status"></div>
+<div id="customerCalcResult" class="hidden" style="margin-top:14px;padding:16px;border-radius:16px;background:#fff0e8;color:#87340f">
+<div style="font-size:13px;font-weight:750">ကျသင့်မည့် ပို့ဆောင်ခ</div><div id="customerCalcTotal" style="font-size:30px;font-weight:900;margin:5px 0 10px">0 MMK</div><div id="customerCalcDetail" style="font-size:13px;line-height:1.9"></div>
+</div>
+</div></section>
 <section id="profileView" class="hidden"><div class="screen-title">ကိုယ်ရေးအချက်အလက်</div><div class="panel"><div class="identity"><div class="avatar" id="profileAvatar">LY</div><div><b id="profileName">Customer</b><div class="badge">♙ Customer Account</div></div></div><button class="primary" onclick="logout()">အကောင့်မှ ထွက်မည်</button></div></section>
 </main>
 <nav class="bottom"><button class="nav active" data-view="home" onclick="showView('home')"><span class="ico">⌂</span><span>ပင်မ</span></button><button class="nav" data-view="ways" onclick="showView('ways')"><span class="ico">▤</span><span>ပစ္စည်းစာရင်း</span></button><button class="nav" data-view="delivery" onclick="showView('ways')"><span class="ico">🚚</span><span>Delivery အခြေအနေ</span></button><button class="nav" data-view="profile" onclick="showView('profile')"><span class="ico">♙</span><span>ပရိုဖိုင်</span></button></nav>
@@ -49,7 +63,36 @@ function wayCard(o){return '<div class="way"><div class="way-top"><span class="t
 function payoutCard(x){return '<div class="payout"><strong>+'+money(x.amount)+' MMK</strong><time>'+(x.at?new Date(x.at).toLocaleString():'-')+'</time><small>'+esc(x.method||'')+' · Transaction နောက်ဆုံး ၄ လုံး: '+esc(x.transactionLast6?String(x.transactionLast6).slice(-4):'-')+'</small></div>'}
 function renderWays(){const query=($('trackingSearch')?.value||'').trim().toLowerCase(),ways=dashboardData.ways||[],filtered=ways.filter(o=>String(o.tracking||'').toLowerCase().includes(query));$('allWays').innerHTML=filtered.map(wayCard).join('')||'<div class="empty"><div class="empty-icon">📦</div>Way မတွေ့ပါ။</div>';$('recentWays').innerHTML=ways.slice(0,3).map(wayCard).join('')||'<div class="empty">Way မရှိသေးပါ။</div>';$('wayCount').textContent=ways.length;$('deliveredCount').textContent=ways.filter(o=>statusLabel(o.status)==='Delivered').length}
 function renderPayouts(){const p=dashboardData.payouts||[];$('allPayouts').innerHTML=p.map(payoutCard).join('')||'<div class="empty"><div class="empty-icon">💸</div>ငွေလွှဲမှတ်တမ်း မရှိသေးပါ။</div>';$('recentPayouts').innerHTML=p.slice(0,2).map(payoutCard).join('')||'<div class="empty">ငွေလွှဲမှတ်တမ်း မရှိသေးပါ။</div>'}
-function showView(v){['home','ways','payouts','profile'].forEach(x=>$(x+'View').classList.toggle('hidden',x!==v));if(v==='home')$('homeView').classList.remove('hidden');document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.view===v||(v==='ways'&&n.dataset.view==='delivery')));window.scrollTo({top:0,behavior:'smooth'})}
+let customerTownshipData=null,customerCalcLoading=false;
+function customerEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadCustomerCalculator(){
+ if(customerTownshipData||customerCalcLoading)return;
+ customerCalcLoading=true;
+ try{
+  const r=await fetch('/api/public/townships');const j=await r.json();if(!r.ok)throw Error(j.error||'မြို့နယ်စာရင်း ဖတ်မရပါ');
+  customerTownshipData=j;
+  const fill=(id,items)=>$(id).innerHTML='<option value="">မြို့နယ်ရွေးပါ</option>'+items.map(x=>'<option value="'+customerEscape(x.id)+'">'+customerEscape(x.name)+'</option>').join('');
+  fill('customerCalcPickup',j.pickup||[]);fill('customerCalcDelivery',j.delivery||[]);
+  if(!(j.rates||[]).some(x=>x.kind==='priceGroup'))$('customerCalcMessage').textContent='ပို့ခအုပ်စု မသတ်မှတ်ရသေးပါ။';
+ }catch(e){$('customerCalcMessage').textContent='မြို့နယ်စာရင်း ရယူမရပါ: '+e.message}
+ finally{customerCalcLoading=false}
+}
+function calculateCustomerPrice(){
+ const d=customerTownshipData,from=(d?.pickup||[]).find(x=>String(x.id)===$('customerCalcPickup').value),to=(d?.delivery||[]).find(x=>String(x.id)===$('customerCalcDelivery').value),weight=Number($('customerCalcWeight').value),msg=$('customerCalcMessage'),box=$('customerCalcResult');
+ box.classList.add('hidden');msg.textContent='';
+ if(!from||!to){msg.textContent='လာယူမည့်နှင့် ပို့ဆောင်မည့် မြို့နယ်နှစ်ခုလုံး ရွေးပါ။';return}
+ if(!Number.isFinite(weight)||weight<=0){msg.textContent='အလေးချိန်ကို မှန်ကန်စွာထည့်ပါ။';return}
+ const groups=(d.rates||[]).filter(x=>x.kind==='priceGroup');
+ const findGroup=t=>groups.filter(g=>(g.townshipIds||[]).some(id=>String(id)===String(t.id))).sort((a,b)=>Number(b.amount)-Number(a.amount))[0];
+ const a=findGroup(from),b=findGroup(to);
+ if(!a||!b){msg.textContent='ရွေးထားသော မြို့နယ်တစ်ခုခုအတွက် ပို့ခအုပ်စု မသတ်မှတ်ရသေးပါ။';return}
+ const g=Number(a.amount)>=Number(b.amount)?a:b,base=Number(g.baseKg||3),extraKg=Math.max(0,Math.ceil(weight-base)),extraFee=extraKg*Number(g.extraKgFee||0),total=Number(g.amount||0)+extraFee;
+ $('customerCalcTotal').textContent=money(total)+' MMK';
+ $('customerCalcDetail').innerHTML='လာယူမည့်မြို့နယ်: <b>'+customerEscape(from.name)+'</b><br>ပို့မည့်မြို့နယ်: <b>'+customerEscape(to.name)+'</b><br>ဈေးနှုန်းအုပ်စု: <b>'+customerEscape(g.name||g.amount+' MMK')+'</b><br>အခြေခံပို့ခ ('+base+' Kg အထိ): <b>'+money(g.amount)+' MMK</b><br>အပိုအလေးချိန်: <b>'+extraKg+' Kg × '+money(g.extraKgFee||0)+' = '+money(extraFee)+' MMK</b>';
+ box.classList.remove('hidden');
+}
+
+function showView(v){['home','ways','payouts','profile','calculator'].forEach(x=>$(x+'View').classList.toggle('hidden',x!==v));if(v==='home')$('homeView').classList.remove('hidden');if(v==='calculator')loadCustomerCalculator();document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.view===v||(v==='ways'&&n.dataset.view==='delivery')));window.scrollTo({top:0,behavior:'smooth'})}
 async function load(){try{const d=await api('/customer/dashboard');dashboardData=d;$('customerName').textContent=d.customer.name||'Customer';$('profileName').textContent=d.customer.name||'Customer';const initials=(d.customer.name||'LY').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();$('avatar').textContent=initials;$('profileAvatar').textContent=initials;const remaining=Number(d.toReceiveCOD||0),received=Number(d.receivedCOD||0);$('totalCOD').textContent=money(remaining+received);$('receivedCOD').textContent=money(received);$('remainingCOD').textContent=money(remaining);$('received').textContent=money(received)+' MMK';$('pendingSmall').textContent=money(remaining)+' MMK';renderWays();renderPayouts();$('login').classList.add('hidden');$('app').classList.remove('hidden')}catch(e){localStorage.removeItem('loyarCustomerToken');$('msg').textContent=e.message;$('app').classList.add('hidden');$('login').classList.remove('hidden')}}
 $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(localStorage.loyarCustomerToken)load();
 </script></body></html>
