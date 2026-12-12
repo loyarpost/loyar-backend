@@ -21,7 +21,10 @@ td,th{text-align:left;padding:8px 9px;border-bottom:1px solid #edf0f5;vertical-a
 th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 #orders .table-wrap{width:100%;overflow-x:auto}
 
-/* Compact Create Order form: reduce vertical bulk without narrowing fields */
+/* Compact Create Order form: narrower desktop width */
+#orders #createOrderPanel{width:100%;max-width:1050px;margin-left:auto !important;margin-right:auto !important}
+@media(max-width:700px){#orders #createOrderPanel{max-width:100%}}
+
 #orders #createOrderPanel{padding:12px !important;margin:12px 0 16px !important}
 #orders #createOrderPanel>h2{font-size:18px;margin:0 0 6px;line-height:1.35}
 #orders #createOrderPanel .row{gap:8px;margin:6px 0}
@@ -117,7 +120,6 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 
 <div class="row">
 <select id="oPickupTown"></select>
-<input id="oPickupArea" placeholder="Pickup ward / area">
 </div>
 
 <div class="row">
@@ -132,7 +134,6 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 
 <div class="row">
 <select id="oDeliveryTown"></select>
-<input id="oDeliveryArea" placeholder="Delivery ward / area">
 </div>
 
 <div class="row">
@@ -720,14 +721,14 @@ async function createOrder(){
   const groupId='GRP'+Date.now().toString(36).toUpperCase();let made=[];
   for(let i=1;i<=quantity;i++){
    const isSingle=quantity===1;
-   const payload={kind:'delivery',groupId,wayNumber:i,wayCount:quantity,sender:$('oSender').value.trim(),senderPhone:$('oSenderPhone').value.trim(),pickupTownship:pickupTown.name,pickupTownshipId:pickupTown.id,pickupArea:$('oPickupArea').value.trim(),pickupAddress:$('oPickupAddress').value.trim(),receiver:isSingle?$('oReceiver').value.trim():'',receiverPhone:isSingle?$('oReceiverPhone').value.trim():'',deliveryTownship:isSingle?(firstTown?.name||''):'',deliveryTownshipId:isSingle?(firstTown?.id||''):'',deliveryArea:isSingle?$('oDeliveryArea').value.trim():'',deliveryAddress:isSingle?$('oDeliveryAddress').value.trim():'',addressText:isSingle?$('oDeliveryAddress').value.trim():'',quantity:1,weightKg:weight,goodsType:$('oGoods').value,codAmount:isSingle?Number($('oCod').value||0):0,deliveryFee:isSingle?fee:0,deliveryFeePaidBySender:false,remark:$('oRemark').value.trim()};
+   const payload={kind:'delivery',groupId,wayNumber:i,wayCount:quantity,sender:$('oSender').value.trim(),senderPhone:$('oSenderPhone').value.trim(),pickupTownship:pickupTown.name,pickupTownshipId:pickupTown.id,pickupAddress:$('oPickupAddress').value.trim(),receiver:isSingle?$('oReceiver').value.trim():'',receiverPhone:isSingle?$('oReceiverPhone').value.trim():'',deliveryTownship:isSingle?(firstTown?.name||''):'',deliveryTownshipId:isSingle?(firstTown?.id||''):'',deliveryAddress:isSingle?$('oDeliveryAddress').value.trim():'',addressText:isSingle?$('oDeliveryAddress').value.trim():'',quantity:1,weightKg:weight,goodsType:$('oGoods').value,codAmount:isSingle?Number($('oCod').value||0):0,deliveryFee:isSingle?fee:0,deliveryFeePaidBySender:false,remark:$('oRemark').value.trim()};
    made.push(await api('/orders','POST',payload));
   }
   $('createOrderNotice').textContent=`အော်ဒါတင်ပြီးပါပြီ။ ${made.length} Way(s) · Tracking: ${made.map(x=>x.tracking).join(', ')}`;
   $('createMsg').textContent='';
   toggleCreateForm(false);
   await loadOrders();
-  ['oSender','oSenderPhone','oPickupArea','oPickupAddress','oReceiver','oReceiverPhone','oDeliveryArea','oDeliveryAddress','oRemark'].forEach(id=>$(id).value='');
+  ['oSender','oSenderPhone','oPickupAddress','oReceiver','oReceiverPhone','oDeliveryAddress','oRemark'].forEach(id=>$(id).value='');
   $('oQty').value='';$('oWeight').value='';$('oCod').value='0';$('oFee').value='';toggleWayFields();
  }catch(e){$('createMsg').textContent=e.message}
 }
