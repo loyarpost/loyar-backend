@@ -20,6 +20,17 @@ table{width:100%;min-width:1120px;border-collapse:collapse;table-layout:fixed}
 td,th{text-align:left;padding:8px 9px;border-bottom:1px solid #edf0f5;vertical-align:middle;overflow-wrap:anywhere}
 th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 #orders .table-wrap{width:100%;overflow-x:auto}
+
+/* Compact Create Order form: reduce vertical bulk without narrowing fields */
+#orders #createOrderPanel{padding:12px !important;margin:12px 0 16px !important}
+#orders #createOrderPanel>h2{font-size:18px;margin:0 0 6px;line-height:1.35}
+#orders #createOrderPanel .row{gap:8px;margin:6px 0}
+#orders #createOrderPanel input,
+#orders #createOrderPanel select{padding:7px 9px;min-height:34px;font-size:13px;border-radius:7px}
+#orders #createOrderPanel button{padding:8px 12px;font-size:13px}
+#orders #createOrderPanel #createMsg{font-size:12px}
+#orders #createOrderPanel .row:has(#oRemark){margin-bottom:8px}
+
 #orders table{min-width:1280px;table-layout:fixed}#orders table th:nth-child(1){width:10%}#orders table th:nth-child(2){width:9%}#orders table th:nth-child(3){width:9%}#orders table th:nth-child(4),#orders table th:nth-child(5){width:10%}#orders table th:nth-child(6){width:12%}#orders table th:nth-child(7),#orders table th:nth-child(8){width:14%}#orders table th:nth-child(9){width:12%}
 #orders td{font-size:13px}
 #orders .assign-stack{min-width:0;gap:5px}
