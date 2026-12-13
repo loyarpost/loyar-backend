@@ -27,8 +27,8 @@ jobs:
           echo "STAFF PAGE:"
           curl -L -sS -D /tmp/staff-headers -o /tmp/staff-body -w "HTTP %{http_code} content-type %{content_type} size %{size_download}\\n" https://loyar-backend.loyarpost.workers.dev/staff
           cat /tmp/staff-headers
-          head -c 300 /tmp/staff-body
-          echo
+          echo "LIVE STAFF INLINE JAVASCRIPT CHECK:"
+          node -e "const fs=require('fs');const h=fs.readFileSync('/tmp/staff-body','utf8');const m=h.match(/<script>([\\s\\S]*?)<\\/script>/i);if(!m)throw new Error('Live staff script tag not found');console.log('Live HTML bytes:',Buffer.byteLength(h),'script chars:',m[1].length);try{new Function(m[1]);console.log('Live staff JavaScript: PASS')}catch(e){console.error('Live staff JavaScript: FAIL',e.stack);process.exit(1)}"
           echo "LOGO:"
           curl -sS -D /tmp/logo-headers -o /tmp/logo-body -w "HTTP %{http_code} content-type %{content_type} size %{size_download}\\n" https://loyar-backend.loyarpost.workers.dev/loyar-logo.svg
           cat /tmp/logo-headers
