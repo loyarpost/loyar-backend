@@ -198,5 +198,72 @@ async function assignment(id,action){return await api('/orders/'+encodeURICompon
 async function setStatus(id,status){return await api('/orders/'+encodeURIComponent(id)+'/status','PATCH',{status})}
 
 if(localStorage.loirStaffToken)show().catch(()=>logout());
+  document.addEventListener('click', function (e) {
+  const btn = e.target.closest('#tasks button');
+  if (!btn) return;
+  if (btn.disabled) return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  const txt = (btn.textContent || '').trim();
+  const article = btn.closest('.listitem');
+  const tracking = (article?.querySelector('.topline strong')?.textContent || '').trim();
+
+  let actionFn = null;
+  if (txt.includes('Pickup ပြီးဆုံး')) {
+    const order = orders.find(o => String(o.tracking || '').trim() === tracking) ||
+                  orders.find(o => inBucket(o, 'pickup') && !o.pickupConfirmedAt);
+    const gid = order ? String(order.groupId || order.id) : '';
+    if (!gid) {
+      $('actionNotice').textContent = 'Group ID မတွေ့ပါ — Page ကို ပြန် Refresh လုပ်ကြည့်ပါ။';
+      return;
+    }
+    btn.dataset.doneLabel = 'Pickup ပြီးဆုံးပါပြီ';
+    actionFn = () => confirmPickup(gid);
+  } else if (txt === 'လက်ခံမည်') {
+    const order = orders.find(o => String(o.tracking || '').trim() === tracking);
+    if (!order) return;
+    if (isPickup(order) && pendingPickup(order)) {
+      const gid = String(order.groupId || order.id);
+      btn.dataset.doneLabel = 'လက်ခံပြီးပါပြီ';
+      actionFn = () => pickupAction(gid, 'accepted');
+    } else if (isDelivery(order) && pendingDelivery(order)) {
+      const oid = String(order.id);
+      btn.dataset.doneLabel = 'လက်ခံပြီးပါပြီ';
+      actionFn = () => assignment(oid, 'accepted');
+    }
+  } else if (txt === 'ငြင်းပယ်မည်') {
+    const order = orders.find(o => String(o.tracking || '').trim() === tracking);
+    if (!order) return;
+    if (isPickup(order) && pendingPickup(order)) {
+      const gid = String(order.groupId || order.id);
+      btn.dataset.doneLabel = 'ငြင်းပယ်ပြီးပါပြီ';
+      actionFn = () => pickupAction(gid, 'rejected');
+    } else if (isDelivery(order) && pendingDelivery(order)) {
+      const oid = String(order.id);
+      btn.dataset.doneLabel = 'ငြင်းပယ်ပြီးပါပြီ';
+      actionFn = () => assignment(oid, 'rejected');
+    }
+  } else if (txt.includes('ပို့နေပါပြီ')) {
+    const order = orders.find(o => String(o.tracking || '').trim() === tracking);
+    if (!order) return;
+    btn.dataset.doneLabel = 'ပို့နေပါပြီ (Update ပြီး)';
+    actionFn = () => setStatus(String(order.id), 'Ship');
+  } else if (txt === 'ပို့ပြီး') {
+    const order = orders.find(o => String(o.tracking || '').trim() === tracking);
+    if (!order) return;
+    btn.dataset.doneLabel = 'ပို့ပြီးပါပြီ';
+    actionFn = () => setStatus(String(order.id), 'Delivered');
+  } else if (txt === 'Return') {
+    const order = orders.find(o => String(o.tracking || '').trim() === tracking);
+    if (!order) return;
+    btn.dataset.doneLabel = 'Return ပြီးပါပြီ';
+    actionFn = () => setStatus(String(order.id), 'Return');
+  }
+
+  if (actionFn) {
+    runAction(btn, actionFn);
+  }
+}, true);
 </script>
 </body></html>
