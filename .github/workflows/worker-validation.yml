@@ -15,6 +15,10 @@ jobs:
           node-version: 22
       - run: npm install
       - run: node --check src/worker.js
+      - name: Check embedded staff portal JavaScript
+        run: |
+          node -e "const fs=require('fs'); const html=fs.readFileSync('public/staff.html','utf8'); const match=html.match(/<script>([\\s\\S]*?)<\\/script>/); if(!match) throw new Error('Staff script tag not found'); fs.writeFileSync('/tmp/staff-inline.js',match[1]);"
+          node --check /tmp/staff-inline.js
       - run: npm test
 
       - name: Diagnose live LOYAR Worker assets
