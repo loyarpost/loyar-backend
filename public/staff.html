@@ -256,16 +256,15 @@ function card(o){
  const deliveryAssign=isDelivery(o)&&pendingDelivery(o);
  const pickupDone=isPickupDone(o);
  const deliveryDone=isDeliveryDone(o);
- const id=JSON.stringify(String(o.id)),group=JSON.stringify(String(o.groupId||o.id));
  let buttons='';
  if(pickupAssign){
-   buttons='<button type="button" data-done-label="လက်ခံပြီးပါပြီ" onclick="runAction(this,()=>pickupAction('+group+',\'accepted\'))">လက်ခံမည်</button><button type="button" class="red" data-done-label="ငြင်းပယ်ပြီးပါပြီ" onclick="runAction(this,()=>pickupAction('+group+',\'rejected\'))">ငြင်းပယ်မည်</button>';
+   buttons='<button type="button" data-act="pickup-accept" data-oid="'+esc(o.id)+'" data-gid="'+esc(o.groupId||o.id)+'" data-done-label="လက်ခံပြီးပါပြီ">လက်ခံမည်</button><button type="button" class="red" data-act="pickup-reject" data-oid="'+esc(o.id)+'" data-gid="'+esc(o.groupId||o.id)+'" data-done-label="ငြင်းပယ်ပြီးပါပြီ">ငြင်းပယ်မည်</button>';
  }else if(deliveryAssign){
-   buttons='<button type="button" data-done-label="လက်ခံပြီးပါပြီ" onclick="runAction(this,()=>assignment('+id+',\'accepted\'))">လက်ခံမည်</button><button type="button" class="red" data-done-label="ငြင်းပယ်ပြီးပါပြီ" onclick="runAction(this,()=>assignment('+id+',\'rejected\'))">ငြင်းပယ်မည်</button>';
+   buttons='<button type="button" data-act="delivery-accept" data-oid="'+esc(o.id)+'" data-done-label="လက်ခံပြီးပါပြီ">လက်ခံမည်</button><button type="button" class="red" data-act="delivery-reject" data-oid="'+esc(o.id)+'" data-done-label="ငြင်းပယ်ပြီးပါပြီ">ငြင်းပယ်မည်</button>';
  }else if(filter==='pickup'&&!pickupDone){
-   buttons='<button type="button" data-done-label="Pickup ပြီးဆုံးပါပြီ" onclick="runAction(this,()=>confirmPickup('+group+'))">Pickup ပြီးဆုံး</button>';
+   buttons='<button type="button" data-act="pickup-done" data-oid="'+esc(o.id)+'" data-gid="'+esc(o.groupId||o.id)+'" data-done-label="Pickup ပြီးဆုံးပါပြီ">Pickup ပြီးဆုံး</button>';
  }else if(filter==='delivery'&&!deliveryDone){
-   buttons='<button type="button" data-done-label="ပို့နေပါပြီ (Update ပြီး)" onclick="runAction(this,()=>setStatus('+id+',\'Ship\'))">ပို့နေပါပြီ</button><button type="button" data-done-label="ပို့ပြီးပါပြီ" onclick="runAction(this,()=>setStatus('+id+',\'Delivered\'))">ပို့ပြီး</button><button type="button" class="light" data-done-label="Return ပြီးပါပြီ" onclick="runAction(this,()=>setStatus('+id+',\'Return\'))">Return</button>';
+   buttons='<button type="button" data-act="ship" data-oid="'+esc(o.id)+'" data-done-label="ပို့နေပါပြီ (Update ပြီး)">ပို့နေပါပြီ</button><button type="button" data-act="delivered" data-oid="'+esc(o.id)+'" data-done-label="ပို့ပြီးပါပြီ">ပို့ပြီး</button><button type="button" class="light" data-act="return" data-oid="'+esc(o.id)+'" data-done-label="Return ပြီးပါပြီ">Return</button>';
  }
  const label=filter==='pickup'&&pickupDone?'Pickup Complete':filter==='delivery'&&deliveryDone?'Delivered':pickupAssign?'Pickup Assign':deliveryAssign?'Delivery Assign':o.status;
  const dateStr=orderDateKey(o);
@@ -285,18 +284,28 @@ async function setStatus(id,status){return await api('/orders/'+encodeURICompone
 document.addEventListener('click', function (e) {
   const btn = e.target.closest('#tasks button');
   if (!btn || btn.disabled) return;
-  if (btn.hasAttribute('onclick')) return;
   e.preventDefault();
   e.stopPropagation();
-  const txt = (btn.textContent || '').trim();
+
   const article = btn.closest('.listitem');
   const tracking = (article?.querySelector('.topline strong')?.textContent || '').trim();
-  const order = orders.find(o => String(o.tracking || '').trim() === tracking);
-  if (!order) return;
-  if (txt.includes('Pickup ပြီးဆုံး')) {
-    btn.dataset.doneLabel = 'Pickup ပြီးဆုံးပါပြီ';
-    runAction(btn, () => confirmPickup(String(order.groupId || order.id)));
-  }
+  const order = orders.find(o =>
+    String(o.id || '').trim() === String(btn.dataset.oid || '').trim() ||
+    String(o.tracking || '').trim() === tracking
+  );
+
+  const act = btn.dataset.act || '';
+  const gid = String(btn.dataset.gid || order?.groupId || order?.id || '').trim();
+  const oid = String(btn.dataset.oid || order?.id || '').trim();
+
+  if (act === 'pickup-accept' && gid) runAction(btn, () => pickupAction(gid, 'accepted'));
+  else if (act === 'pickup-reject' && gid) runAction(btn, () => pickupAction(gid, 'rejected'));
+  else if (act === 'delivery-accept' && oid) runAction(btn, () => assignment(oid, 'accepted'));
+  else if (act === 'delivery-reject' && oid) runAction(btn, () => assignment(oid, 'rejected'));
+  else if (act === 'pickup-done' && gid) runAction(btn, () => confirmPickup(gid));
+  else if (act === 'ship' && oid) runAction(btn, () => setStatus(oid, 'Ship'));
+  else if (act === 'delivered' && oid) runAction(btn, () => setStatus(oid, 'Delivered'));
+  else if (act === 'return' && oid) runAction(btn, () => setStatus(oid, 'Return'));
 }, true);
 
 if(localStorage.loirStaffToken)show().catch(()=>logout());
