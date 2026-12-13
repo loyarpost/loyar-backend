@@ -68,4 +68,5 @@ async function assignment(id,action){return await api('/orders/'+encodeURICompon
 async function setStatus(id,status){return await api('/orders/'+encodeURIComponent(id)+'/status','PATCH',{status})}
 
 if(localStorage.loirStaffToken)show().catch(()=>logout());
-</script></body></html>
+</script><!-- staff asset refresh: inline script syntax-checked -->
+</body></html>
