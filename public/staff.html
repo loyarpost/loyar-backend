@@ -218,6 +218,12 @@ function renderDepositHistory(){const rows=deposits.filter(x=>x.status==='receiv
 function toggleHistory(btn,id){const el=$(id);const open=el.classList.toggle('hidden')===false;btn.textContent=open?'View less':'View more history'}
 function renderPickupMonthHistory(){const rows=summary.pickupCompletedRecords||[];$('pickupMonthCount').textContent=money(summary.pickupCompletedThisMonth||0)+' Way';$('pickupMonthHistory').innerHTML=rows.length?'<div class="empty">ဒီလ Pickup ပြီးစီးမှတ်တမ်း မရှိသေးပါ</div>':'<div class="empty">ဒီလ Pickup ပြီးစီးမှတ်တမ်း မရှိသေးပါ</div>'}
 
+function wayTime(o){
+  const raw=o.pickupConfirmedAt||o.deliveredAt||o.updatedAt||o.createdAt||'';
+  const t=raw?new Date(raw).getTime():0;
+  return Number.isNaN(t)?0:t;
+}
+
 function renderAll(){
   const counts={
     toassign:orders.filter(o=>inBucket(o,'toassign')).length,
@@ -239,7 +245,9 @@ function renderAll(){
 
   const names={toassign:'To Assign',pickup:'Pickup Way',delivery:'Delivery Way',return:'Return Way'};
   $('taskTitle').textContent=names[filter]+' တာဝန်များ';
-  const arr=orders.filter(o=>inBucket(o,filter)&&matches(o)&&matchesDate(o,filter));
+  const arr=orders
+    .filter(o=>inBucket(o,filter)&&matches(o)&&matchesDate(o,filter))
+    .sort((a,b)=>wayTime(b)-wayTime(a)||String(b.id||'').localeCompare(String(a.id||'')));
   $('tasks').innerHTML=arr.map(card).join('')||'<div class="empty">တာဝန်မရှိသေးပါ</div>';
 }
 
