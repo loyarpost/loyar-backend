@@ -97,7 +97,8 @@ test("staff summary retains completed pickup way records and monthly count", () 
   assert.match(staff, /renderPickupMonthHistory/);
 });
 
-\ntest("HR payroll uses completed work only, keeps COD separate, and supports payslip and absence deductions", () => {
+
+test("HR payroll uses completed work only, keeps COD separate, and supports payslip and absence deductions", () => {
   assert.match(worker, /pickupCompletedStaffId=who\.id/);
   assert.match(worker, /deliveryCompletedStaffId=who\.id/);
   assert.match(worker, /pickupBase\|\|0\)\+Math\.max\(0,count-1\)/);
