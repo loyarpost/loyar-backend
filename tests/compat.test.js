@@ -39,6 +39,14 @@ test("D1 migration executes successfully in SQLite and creates every Worker tabl
   }
 });
 
+test("order writes update only changed rows and cannot replace the whole table from a stale snapshot", () => {
+  assert.equal(worker.includes("saveState("), false);
+  assert.match(worker, /d\.orders\.unshift\(x\);await put\(env\.DB,"orders",x\)/);
+  assert.match(worker, /pickupAssignedAt=now;await put\(env\.DB,"orders",o\)/);
+  assert.match(worker, /o\.assignedAt=new Date\(\)\.toISOString\(\);await put\(env\.DB,"orders",o\)/);
+  assert.match(worker, /if\(b\.addressText\)o\.addressText=b\.addressText;await put\(env\.DB,"orders",o\)/);
+});
+
 test("admin portal API paths have matching Worker handlers", () => {
   const paths = [
     "/api/auth/login", "/api/orders", "/api/townships", "/api/rates",
