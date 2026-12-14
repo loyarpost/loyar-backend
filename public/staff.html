@@ -244,10 +244,8 @@ async function login(){
 }
 
 async function show(){
-  $('login').classList.add('hidden');
-  $('app').classList.remove('hidden');
-  $('logout').classList.remove('hidden');
-  $('bottomNav').classList.remove('hidden');
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  $('logout').classList.remove('hidden');$('bottomNav').classList.remove('hidden');
   switchNav('home');
   await refresh();
   loadRates();
@@ -255,10 +253,8 @@ async function show(){
 
 function logout(){
   localStorage.removeItem('loirStaffToken');
-  $('app').classList.add('hidden');
-  $('logout').classList.add('hidden');
-  $('bottomNav').classList.add('hidden');
-  $('login').classList.remove('hidden');
+  $('app').classList.add('hidden');$('logout').classList.add('hidden');
+  $('bottomNav').classList.add('hidden');$('login').classList.remove('hidden');
 }
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -384,81 +380,4 @@ async function refresh(){
     renderPickupMonthHistory();
     renderDepositHistory();
   }catch(e){
-    if(e.message.includes('Login'))logout();
-    $('tasks').innerHTML='<p class="error">'+esc(e.message)+'</p>';
-  }
-}
-
-function renderDepositHistory(){
-  const rows=deposits.filter(x=>x.status==='received').sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
-  $('deposits').innerHTML=rows.slice(0,3).map(x=>'<div class="historyrow"><div><strong>'+esc(x.date||String(x.at||'').slice(0,10))+'</strong><small>Admin မှ လက်ခံပြီး'+(x.receivedBy?' · '+esc(x.receivedBy):'')+'</small></div><b>'+money(x.amount)+' MMK</b></div>').join('')||'<div class="empty">Admin မှ လက်ခံထားသော ငွေအပ်မှတ်တမ်း မရှိသေးပါ</div>';
-  if(rows.length>3)$('deposits').innerHTML+='<button class="historymore" onclick="toggleHistory(this,\'depositHistoryExtra\')">View more history</button><div id="depositHistoryExtra" class="hidden">'+rows.slice(3).map(x=>'<div class="historyrow"><div><strong>'+esc(x.date||String(x.at||'').slice(0,10))+'</strong><small>Admin မှ လက်ခံပြီး'+(x.receivedBy?' · '+esc(x.receivedBy):'')+'</small></div><b>'+money(x.amount)+' MMK</b></div>').join('')+'</div>';
-}
-
-function toggleHistory(btn,id){
-  const el=$(id);
-  const open=el.classList.toggle('hidden')===false;
-  btn.textContent=open?'View less':'View more history';
-}
-
-function renderPickupMonthHistory(){
-  const rows=summary.pickupCompletedRecords||[];
-  $('pickupMonthCount').textContent=money(summary.pickupCompletedThisMonth||0)+' Way';$('pickupMonthHistory').innerHTML=rows.length?'<div class="empty">ဒီလ Pickup ပြီးစီးမှတ်တမ်း မရှိသေးပါ</div>':'<div class="empty">ဒီလ Pickup ပြီးစီးမှတ်တမ်း မရှိသေးပါ</div>';
-}
-
-function wayTime(o){
-  const raw=o.pickupConfirmedAt||o.deliveredAt||o.updatedAt||o.createdAt||'';
-  const t=raw?new Date(raw).getTime():0;
-  return Number.isNaN(t)?0:t;
-}
-
-function renderAll(){
-  const counts={
-    toassign:orders.filter(o=>inBucket(o,'toassign')).length,
-    pickup:orders.filter(o=>inBucket(o,'pickup')).length,
-    delivery:orders.filter(o=>inBucket(o,'delivery')).length,
-    return:orders.filter(o=>inBucket(o,'return')).length
-  };
-  $('countTo').textContent=counts.toassign;
-  $('countPickup').textContent=counts.pickup;
-  $('countDelivery').textContent=counts.delivery;
-  $('countReturn').textContent=counts.return;
-  $('orderCountTo').textContent=counts.toassign;
-  $('orderCountPickup').textContent=counts.pickup;
-  $('orderCountDelivery').textContent=counts.delivery;
-  $('orderCountReturn').textContent=counts.return;
-
-  document.querySelectorAll('#tab-orders .tile').forEach(x=>x.classList.toggle('active',x.dataset.filter===filter));
-  $('wayDateBar').classList.toggle('hidden',filter!=='pickup'&&filter!=='delivery');
-
-  const names={toassign:'To Assign',pickup:'Pickup Way',delivery:'Delivery Way',return:'Return Way'};
-  $('taskTitle').textContent=names[filter]+' တာဝန်များ';
-  const arr=orders
-    .filter(o=>inBucket(o,filter)&&matches(o)&&matchesDate(o,filter))
-    .sort((a,b)=>wayTime(b)-wayTime(a)||String(b.id||'').localeCompare(String(a.id||'')));
-  $('tasks').innerHTML=arr.map(card).join('')||'<div class="empty">တာဝန်မရှိသေးပါ</div>';
-}
-
-function card(o){
-  const pickupAssign=isPickup(o)&&pendingPickup(o);
-  const deliveryAssign=isDelivery(o)&&pendingDelivery(o);
-  const pickupDone=isPickupDone(o);
-  const deliveryDone=isDeliveryDone(o);
-  let buttons='';
-  if(pickupAssign){
-    buttons='<button type="button" data-act="pickup-accept" data-oid="'+esc(o.id)+'" data-gid="'+esc(o.groupId||o.id)+'" data-done-label="လက်ခံပြီးပါပြီ">လက်ခံမည်</button><button type="button" class="red" data-act="pickup-reject" data-oid="'+esc(o.id)+'" data-gid="'+esc(o.groupId||o.id)+'" data-done-label="ငြင်းပယ်ပြီးပါပြီ">ငြင်းပယ်မည်</button>';
-  }else if(deliveryAssign){
-    buttons='<button type="button" data-act="delivery-accept" data-oid="'+esc(o.id)+'" data-done-label="လက်ခံပြီးပါပြီ">လက်ခံမည်</button><button type="button" class="red" data-act="delivery-reject" data-oid="'+esc(o.id)+'" data-done-label="ငြင်းပယ်ပြီးပါပြီ">ငြင်းပယ်မည်</button>';
-  }else if(filter==='pickup'&&!pickupDone){
-    buttons='<button type="button" data-act="pickup-done" data-oid="'+esc(o.id)+'" data-gid="'+esc(o.groupId||o.id)+'" data-done-label="Pickup ပြီးဆုံးပါပြီ">Pickup ပြီးဆုံး</button>';
-  }else if(filter==='delivery'&&!deliveryDone){
-    buttons='<button type="button" data-act="ship" data-oid="'+esc(o.id)+'" data-done-label="ပို့နေပါပြီ (Update ပြီး)">ပို့နေပါပြီ</button><button type="button" data-act="delivered" data-oid="'+esc(o.id)+'" data-done-label="ပို့ပြီးပါပြီ">ပို့ပြီး</button><button type="button" class="light" data-act="return" data-oid="'+esc(o.id)+'" data-done-label="Return ပြီးပါပြီ">Return</button>';
-  }
-  const label=filter==='pickup'&&pickupDone?'Pickup Complete':filter==='delivery'&&deliveryDone?'Delivered':pickupAssign?'Pickup Assign':deliveryAssign?'Delivery Assign':o.status;
-  const dateStr=orderDateKey(o);
-  return '<article class="listitem"><div class="topline"><strong>'+esc(o.tracking)+'</strong><span class="tag">'+esc(label)+'</span></div><div class="detail">အမည်: '+esc(o.sender||o.customerName||'-')+'<br>ဖုန်း: '+esc(o.senderPhone||'-')+'<br>လက်ခံသူ: '+esc(o.receiver||'-')+' · '+esc(o.receiverPhone||'-')+'<br>လမ်းကြောင်း: '+esc(o.pickupTownship||'-')+' → '+esc(o.deliveryTownship||'-')+'<br>COD: '+money(o.codAmount)+' MMK'+(dateStr?'<br>ရက်စွဲ: '+esc(dateStr):'')+'</div><div class="actions">'+buttons+'</div></article>';
-}
-
-let pendingAction=null;
-function runAction(btn,fn){
-  if(!btn
+    if(e.message.includes('Login'))
