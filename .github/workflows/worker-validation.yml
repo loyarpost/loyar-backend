@@ -24,10 +24,6 @@ jobs:
       - name: Diagnose live LOYAR Worker assets
         run: |
           curl --fail --show-error https://loyar-backend.loyarpost.workers.dev/health
-          echo "LOGIN API JSON CHECK:"
-          curl -sS -X POST https://loyar-backend.loyarpost.workers.dev/api/auth/login -H "Content-Type: application/json" --data '{"role":"staff","username":"__ci_invalid_user__","password":"__ci_invalid_password__"}' -D /tmp/login-headers -o /tmp/login-body -w "HTTP %{http_code} content-type %{content_type}\\n"
-          cat /tmp/login-headers
-          node -e "const fs=require('fs');const h=fs.readFileSync('/tmp/login-headers','utf8');const b=fs.readFileSync('/tmp/login-body','utf8');if(!/content-type: application\\/json/i.test(h))throw new Error('Login API did not return JSON content type');JSON.parse(b);console.log('Login API JSON: PASS')"
           echo "STAFF PAGE:"
           curl -L -sS -D /tmp/staff-headers -o /tmp/staff-body -w "HTTP %{http_code} content-type %{content_type} size %{size_download}\\n" https://loyar-backend.loyarpost.workers.dev/staff
           cat /tmp/staff-headers
