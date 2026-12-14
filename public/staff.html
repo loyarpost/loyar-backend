@@ -113,7 +113,7 @@ main{max-width:760px;margin:auto;padding:10px 16px 42px}
     <p class="sub">Delivery Team Portal</p>
     <input id="username" class="field" placeholder="ဝန်ထမ်းအမည် (Username)" autocomplete="username">
     <input id="password" class="field" type="password" placeholder="စကားဝှက် (Password)" autocomplete="current-password">
-    <button class="primary" onclick="login()">ဝင်မည်</button>
+    <button class="primary" onclick="staffLogin()">ဝင်မည်</button>
     <p id="loginMsg" class="error"></p>
   </section>
 
@@ -229,7 +229,7 @@ async function api(path,method='GET',data){
   return j;
 }
 
-async function login(){
+async function staffLogin(){
   try{
     const u=$('username').value.trim();
     const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'staff',username:u,password:$('password').value})});
