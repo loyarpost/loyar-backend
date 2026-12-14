@@ -101,7 +101,7 @@ test("staff summary retains completed pickup way records and monthly count", () 
 test("HR payroll uses completed work only, keeps COD separate, and supports payslip and absence deductions", () => {
   assert.match(worker, /pickupCompletedStaffId=who\.id/);
   assert.match(worker, /deliveryCompletedStaffId=who\.id/);
-  assert.match(worker, /pickupBase\|\|0\)\+Math\.max\(0,count-1\)/);
+  assert.match(worker, /pickupWaysFee=groups\.size\*Number\(settings\.pickupBase\|\|0\)/);\n  assert.match(worker, /pickupParcelFee=\[\.\.\.groups\.values\(\)\]\.reduce/);
   assert.match(worker, /deliveryPerParcel\|\|0\)/);
   assert.match(worker, /absenceDeduction=absenceDays\*Number\(settings\.absencePerDay\|\|0\)/);
   assert.match(worker, /type:"payroll"/);
