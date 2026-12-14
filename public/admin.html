@@ -261,7 +261,29 @@ th{background:#f7f9fc;font-size:13px;white-space:nowrap}
 </tr></thead>
 <tbody id="staffList"></tbody>
 </table></div>
-<h3>ငွေလက်ခံမှု မှတ်တမ်း</h3><div id="staffDepositHistory" class="small"></div>
+
+<h3 style="margin-top:28px">HR · ဝန်ထမ်းလစာ / Payslip</h3>
+<p class="muted small">COD ကောက်ငွေစာရင်းနှင့် သီးခြားဖြစ်သည်။ ပြီးစီးပြီးသော Pickup Group နှင့် Delivered Parcel များကိုသာ တွက်ချက်ပါမည်။</p>
+<h4>လစာနှုန်းထား (Admin သတ်မှတ်ရန် · MMK)</h4>
+<div class="row">
+<label>Basic Salary <input id="payBasic" type="number" min="0" value="0"></label>
+<label>General Allowance <input id="payAllowance" type="number" min="0" value="0"></label>
+<label>Pickup Way Base (ပထမထုပ်ပါဝင်) <input id="payPickupBase" type="number" min="0" value="0"></label>
+<label>Pickup အပိုတစ်ထုပ် <input id="payPickupExtra" type="number" min="0" value="0"></label>
+<label>Delivery တစ်ထုပ် <input id="payDelivery" type="number" min="0" value="0"></label>
+<label>ရက်ပျက်ကြေး / တစ်ရက် <input id="payAbsence" type="number" min="0" value="0"></label>
+<button type="button" onclick="savePayrollSettings()">နှုန်းထားသိမ်းမည်</button>
+</div><div id="paySettingsMsg" class="small"></div>
+<h4>လစာကာလတွက်ရန်</h4>
+<div class="row" style="align-items:end">
+<label>From <input id="payFrom" type="date"></label><label>To <input id="payTo" type="date"></label>
+<button type="button" onclick="loadPayroll()">စာရင်းတွက်မည်</button>
+</div>
+<div class="table-wrap" style="overflow-x:auto"><table style="min-width:1050px">
+<thead><tr><th>ဝန်ထမ်း</th><th>Pickup Group / Fee</th><th>Delivered Parcel / Fee</th><th>Basic</th><th>Allowance</th><th>ပျက်ရက်</th><th>ရက်ပျက်ကြေး</th><th>Net Salary</th><th>လုပ်ဆောင်ချက်</th></tr></thead>
+<tbody id="payrollList"><tr><td colspan="9">လစာကာလရွေးပြီး တွက်ချက်ပါ။</td></tr></tbody></table></div>
+<h4>လစာပေးချေမှုမှတ်တမ်း / Payslip</h4><div id="payrollHistory" class="small"></div><div id="payrollSlip"></div>
+\n<h3>ငွေလက်ခံမှု မှတ်တမ်း</h3><div id="staffDepositHistory" class="small"></div>
 </div>
 
 <div id="care" class="card hidden">
@@ -869,7 +891,14 @@ async function confirmStaffAction(id){
  }catch(e){if(msg)msg.textContent=e.message;buttons.forEach(b=>b.disabled=false);}
 }
 
-async function addStaff(){
+
+let payrollRows=[],payrollHistory=[];
+function money(v){return Number(v||0).toLocaleString('en-US')+' MMK'}
+async function savePayrollSettings(){const keys={basicSalary:'payBasic',generalAllowance:'payAllowance',pickupBase:'payPickupBase',pickupExtra:'payPickupExtra',deliveryPerParcel:'payDelivery',absencePerDay:'payAbsence'};try{const body=Object.fromEntries(Object.entries(keys).map(([k,id])=>[k,Number($(id).value||0)]));await api('/admin/payroll/settings','POST',body);$('paySettingsMsg').textContent='✓ နှုန်းထားသိမ်းပြီးပါပြီ';await loadPayroll()}catch(e){$('paySettingsMsg').textContent=e.message}}
+async function loadPayroll(){try{if(!$('payFrom').value||!$('payTo').value){const d=new Date(),first=new Date(d.getFullYear(),d.getMonth(),1);$('payFrom').value=localISODate(first);$('payTo').value=localISODate(d)}const q=new URLSearchParams({from:$('payFrom').value,to:$('payTo').value});const r=await api('/admin/payroll?'+q);const s=r.settings||{};for(const [k,id] of Object.entries({basicSalary:'payBasic',generalAllowance:'payAllowance',pickupBase:'payPickupBase',pickupExtra:'payPickupExtra',deliveryPerParcel:'payDelivery',absencePerDay:'payAbsence'}))$(id).value=Number(s[k]||0);payrollRows=r.staff||[];payrollHistory=r.history||[];$('payrollList').innerHTML=payrollRows.map(x=>{const gross=x.basicSalary+x.generalAllowance+x.pickupFee+x.deliveryFee;return '<tr><td>'+escapeHtml(x.name)+'</td><td>'+x.pickupGroups+' Group / '+money(x.pickupFee)+'</td><td>'+x.deliveryParcels+' ထုပ် / '+money(x.deliveryFee)+'</td><td>'+money(x.basicSalary)+'</td><td>'+money(x.generalAllowance)+'</td><td><input id="abs'+x.id+'" type="number" min="0" max="31" value="0" style="width:70px"></td><td>'+money(0)+'</td><td><b>'+money(gross)+'</b></td><td><button type="button" onclick="payStaffSalary(\''+x.id+'\')">လစာပေးပြီး Payslip ထုတ်မည်</button></td></tr>'}).join('')||'<tr><td colspan="9">ဝန်ထမ်းမရှိပါ။</td></tr>';$('payrollHistory').innerHTML=payrollHistory.map(x=>'<div style="padding:7px;border-bottom:1px solid #eee">'+escapeHtml(x.staffName)+' · '+x.from+' – '+x.to+' · '+money(x.total)+' · '+(x.status==='paid'?'Paid':'Draft')+' <button type="button" onclick="showPayslip(\''+x.id+'\')">Payslip ကြည့် / Print</button></div>').join('')||'လစာပေးချေမှု မှတ်တမ်းမရှိသေးပါ။'}catch(e){$('payrollList').innerHTML='<tr><td colspan="9">'+escapeHtml(e.message)+'</td></tr>'}}
+async function payStaffSalary(id){const x=payrollRows.find(r=>r.id===id);if(!x)return;const absenceDays=Number($('abs'+id).value||0);if(!Number.isInteger(absenceDays)||absenceDays<0||absenceDays>31){alert('ပျက်ရက် 0 မှ 31 အတွင်းထည့်ပါ');return}if(!confirm(x.name+' အတွက် '+$('payFrom').value+' မှ '+$('payTo').value+' အထိ လစာတွက်ပြီး ပေးချေမည်လား။'))return;try{const slip=await api('/admin/payroll/pay','POST',{staffId:id,from:$('payFrom').value,to:$('payTo').value,absenceDays});payrollHistory.unshift(slip);showPayslip(slip.id);await loadPayroll()}catch(e){alert(e.message)}}
+function showPayslip(id){const x=payrollHistory.find(r=>r.id===id);if(!x)return;$('payrollSlip').innerHTML='<div id="printPayslip" style="margin-top:16px;padding:22px;border:1px solid #ddd;max-width:650px;background:#fff;color:#111"><h2>LOYAR · Salary Payslip</h2><p>ဝန်ထမ်း: <b>'+escapeHtml(x.staffName)+'</b></p><p>လစာကာလ: '+x.from+' – '+x.to+'</p><hr><p>Basic Salary: '+money(x.basicSalary)+'</p><p>General Allowance: '+money(x.generalAllowance)+'</p><p>Pickup Way: '+x.pickupGroups+' Group ('+x.pickupParcels+' ထုပ်) · '+money(x.pickupFee)+'</p><p>Delivery Way: '+x.deliveryParcels+' ထုပ် · '+money(x.deliveryFee)+'</p><p>ရက်ပျက်: '+x.absenceDays+' ရက် · -'+money(x.absenceDeduction)+'</p><hr><h2>Net Salary: '+money(x.total)+'</h2><p>Paid date: '+new Date(x.at).toLocaleString()+'</p><button type="button" onclick="window.print()">Print Payslip</button></div>'}
+\nasync function addStaff(){
  try{
   const name=$('staffName').value.trim();
   const username=$('staffUser').value.trim();
