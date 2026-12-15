@@ -39,15 +39,16 @@ export default {async fetch(request,env){
  let u=new URL(request.url);
  const host=u.hostname.toLowerCase();
  if(!u.pathname.startsWith("/api/")&&u.pathname!=="/health"&&u.pathname!=="/manifest.json"){
-  if(host==="staff.loyarpost.com"&&(u.pathname==="/"||u.pathname==="")){
-   u=new URL("/staff",u.origin);
-   request=new Request(u.toString(),request);
-  }else if(host==="customer.loyarpost.com"&&(u.pathname==="/"||u.pathname==="")){
-   u=new URL("/customer",u.origin);
-   request=new Request(u.toString(),request);
-  }else if(host==="admin.loyarpost.com"&&(u.pathname==="/"||u.pathname==="")){
-   u=new URL("/admin.html",u.origin);
-   request=new Request(u.toString(),request);
+  if(u.pathname==="/"||u.pathname===""){
+   const appPath={
+    "admin.loyarpost.com":"/admin.html",
+    "customer.loyarpost.com":"/customer.html",
+    "staff.loyarpost.com":"/staff.html"
+   }[host];
+   if(appPath){
+    u=new URL(appPath,u.origin);
+    request=new Request(u.toString(),request);
+   }
   }
  }
  const p=u.pathname;
@@ -55,7 +56,7 @@ export default {async fetch(request,env){
  if(request.method==="GET"&&p==="/manifest.json")return new Response(JSON.stringify({name:"LOYAR Delivery Staff",short_name:"LOYAR Staff",start_url:"/staff",scope:"/",display:"standalone",orientation:"portrait",background_color:"#FAF8F4",theme_color:"#F04B0B",icons:[{src:"/logo.png",sizes:"512x512",type:"image/png"}]}),{headers:{"content-type":"application/manifest+json; charset=utf-8"}});
  if(request.method==="GET"&&["/","/admin.html"].includes(p)&&env.ASSETS)return env.ASSETS.fetch(new Request(new URL("/admin.html",request.url),request));
  if(request.method==="GET"&&["/staff","/staff/","/staff.html"].includes(p)&&env.ASSETS){const assetUrl=new URL("/staff.html",request.url);assetUrl.searchParams.set("_v","staff-js-parsefix-20261213b");const asset=await env.ASSETS.fetch(new Request(assetUrl.toString(),request));const headers=new Headers(asset.headers);headers.set("Cache-Control","no-store, no-cache, must-revalidate, max-age=0");headers.set("Pragma","no-cache");return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers});}
- if(request.method==="GET"&&p==="/customer"&&env.ASSETS)return env.ASSETS.fetch(new Request(new URL("/customer.html",request.url),request));
+ if(request.method==="GET"&&["/customer","/customer/","/customer.html"].includes(p)&&env.ASSETS)return env.ASSETS.fetch(new Request(new URL("/customer.html",request.url),request));
  if(request.method==="GET"&&p==="/price-calculator.html"&&env.ASSETS)return env.ASSETS.fetch(new Request(new URL("/price-calculator.html",request.url),request));
  if(!env.DB)return json({error:"D1 binding DB is not configured"},503);
  if(!env.TOKEN_SECRET)return json({error:"Server security secret is not configured"},503);
