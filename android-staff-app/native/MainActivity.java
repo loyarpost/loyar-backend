@@ -9,7 +9,7 @@ import androidx.browser.customtabs.CustomTabsIntent;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
-    private static final String STAFF_URL = "https://loyar-backend.loyarpost.workers.dev/staff";
+    private static final String STAFF_URL = "https://staff.loyarpost.com/staff";
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
