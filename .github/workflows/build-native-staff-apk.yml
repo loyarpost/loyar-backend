@@ -1,0 +1,40 @@
+name: Build LOYAR Staff Native APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - staff-android-app
+    paths:
+      - 'android-native/**'
+      - '.github/workflows/build-native-staff-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build native Staff APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug APK
+        working-directory: android-native
+        run: gradle assembleDebug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: loyar-staff-1.0.2-native-debug-apk
+          path: android-native/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
