@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
                     retryCount++
                     mainHandler.postDelayed({
                         loadingLayer.visibility = View.VISIBLE
-                        view.loadUrl("https://loyar-backend.loyarpost.workers.dev/staff")
+                        view.loadUrl("https://staff.loyarpost.com/staff")
                     }, 1200L * retryCount)
                 }
             }
@@ -98,13 +98,13 @@ class MainActivity : ComponentActivity() {
                 super.onPageFinished(view, url)
                 retryCount = 0
                 loadingLayer.visibility = View.GONE
-                if (url?.startsWith("https://loyar-backend.loyarpost.workers.dev/staff") == true) {
+                if (url?.startsWith("https://staff.loyarpost.com/staff") == true) {
                     val js = """
                       (function(){
                         document.querySelectorAll('img').forEach(function(img){
                           var src=(img.getAttribute('src')||'').toLowerCase();
                           if(src.includes('logo.png') || src.includes('loyar-logo')){
-                            img.src='https://loyar-backend.loyarpost.workers.dev/logo.png?app=staff-1.0.2';
+                            img.src='https://staff.loyarpost.com/logo.png?app=staff-1.0.2';
                             img.style.objectFit='contain';
                           }
                         });
@@ -122,7 +122,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        if (savedInstanceState == null) webView.loadUrl("https://loyar-backend.loyarpost.workers.dev/staff")
+        if (savedInstanceState == null) webView.loadUrl("https://staff.loyarpost.com/staff")
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) webView.goBack() else finish()
