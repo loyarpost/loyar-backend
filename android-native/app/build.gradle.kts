@@ -6,7 +6,7 @@ plugins {
 android {
  namespace = "com.loyar.staff"
  compileSdk = 35
- defaultConfig { applicationId = "com.loyar.staff"; minSdk = 23; targetSdk = 35; versionCode = 2; versionName = "1.0.1" }
+ defaultConfig { applicationId = "com.loyar.staff"; minSdk = 23; targetSdk = 35; versionCode = 3; versionName = "1.0.2" }
  buildFeatures { compose = true }
  compileOptions {
   sourceCompatibility = JavaVersion.VERSION_17
